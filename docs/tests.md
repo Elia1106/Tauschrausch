@@ -5,7 +5,7 @@ Die [Matrix](anforderungen.md) enthält den Stand jeder Abnahme-ID. Getestet wur
 |Befehl|Ergebnis und Nachweis|
 |---|---|
 |npm.cmd run build|Bestanden. Strict TypeScript und Vite. Hinweise von React Router zu use client beim Bundeln.|
-|npm.cmd run lint|Keine Fehler. 34 Warnungen und 45 Hinweise, überwiegend zu Selektoren und Code-Stil.|
+|npm.cmd run lint|Keine Fehler. 33 Warnungen und 44 Hinweise, überwiegend zu Selektoren und Code-Stil.|
 |npm.cmd test|Drei PostgreSQL-Tests in tests/market.test.mjs bestanden. Je Test eine leere Datenbank und Neuaufbau des SQL-Kerns.|
 |node --test tests/inactivity.test.mjs|Zusätzlicher Unit-Test bestanden. Vorwarnung, Schonfrist, Reaktivierung, Schutz und Prüfstatus mit fiktiven Fristen.|
 |npm.cmd run e2e|Vier Tests aus tests/app.spec.mjs bestanden. Tausch und Schenkung mit getrennten Chromium-Kontexten, zwei Gasttests und Inserat mit Rückfrage.|

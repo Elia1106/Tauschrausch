@@ -179,13 +179,22 @@ function jumpToMarket() {
   });
 }
 function Hero({ browse }: { browse: (gift: boolean) => void }) {
-  const { data, person } = useApp();
+  const { data } = useApp();
   const [gift, mode] = useState(false),
     [slide, move] = useState(0);
-  const offers = data.items.filter(
-    (i) => i.state === "Verfügbar" && i.gift === gift && i.pics.length,
-  );
-  const featured = offers[slide % offers.length];
+  const examples = gift
+    ? [
+        ["#1", "Babykleider"],
+        ["#4", "Holzspielzeug"],
+        ["#14", "Keramiktassen"],
+      ]
+    : [
+        ["#0", "Wanderrucksack"],
+        ["#10", "Analogkamera"],
+        ["#3", "Laufrad"],
+      ];
+  const [image, caption] = examples[slide];
+  const hasGifts = data.items.some((i) => i.state === "Verfügbar" && i.gift);
   const benefits = gift
     ? [
         "Gib weiter, was du nicht mehr brauchst",
@@ -238,7 +247,7 @@ function Hero({ browse }: { browse: (gift: boolean) => void }) {
             </li>
           ))}
         </ul>
-        {featured ? (
+        {!gift || hasGifts ? (
           <button type="button" className="action" onClick={() => browse(gift)}>
             {icon("sparkle")}
             {gift ? "Gratisangebote ansehen" : "Angebote entdecken"}
@@ -250,48 +259,33 @@ function Hero({ browse }: { browse: (gift: boolean) => void }) {
         )}
       </div>
       <div className="spotlight">
-        {featured ? (
-          <>
-            <Link
-              className="feature-link"
-              to={"/item/" + featured.id}
-              aria-label={"Angebot öffnen · " + featured.title}
+        <Link
+          className="feature-link"
+          to="/help"
+          aria-label={"So funktioniert’s · Beispiel " + caption}
+        >
+          <Photo path={image} title={"Beispielbild · " + caption} />
+          <span className="byline">
+            <span className="avatar">{icon(gift ? "gift" : "repeat")}</span>
+            <span>So geht’s</span>
+          </span>
+        </Link>
+        <div className="slide-controls">
+          {[-1, 1].map((dir) => (
+            <button
+              type="button"
+              aria-label={
+                dir === 1 ? "Nächstes Beispiel" : "Vorheriges Beispiel"
+              }
+              key={dir}
+              onClick={() =>
+                move((slide + dir + examples.length) % examples.length)
+              }
             >
-              <Photo path={featured.pics[0]} title={featured.title} />
-            </Link>
-            <Link className="byline" to={"/user/" + featured.owner}>
-              <Avatar id={featured.owner} />
-              <span>{person(featured.owner)?.name}</span>
-            </Link>
-            {offers.length > 1 && (
-              <div className="slide-controls">
-                {[-1, 1].map((dir) => (
-                  <button
-                    type="button"
-                    aria-label={
-                      dir === 1 ? "Nächstes Angebot" : "Vorheriges Angebot"
-                    }
-                    key={dir}
-                    onClick={() =>
-                      move((slide + dir + offers.length) % offers.length)
-                    }
-                  >
-                    {icon(dir === 1 ? "arrow-right" : "arrow-left")}
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        ) : (
-          <Link className="empty-feature" to="/edit">
-            {icon(gift ? "gift" : "repeat")}
-            <b>
-              {gift ? "Das erste Geschenk" : "Der erste Tausch"} könnte von dir
-              sein.
-            </b>
-            {icon("arrow-up-right")}
-          </Link>
-        )}
+              {icon(dir === 1 ? "arrow-right" : "arrow-left")}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

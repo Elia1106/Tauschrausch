@@ -32,6 +32,12 @@ test("Tausch und Schenkung", async ({ browser }) => {
   const l = await login(browser, "lukas"),
     e = await login(browser, "elena");
   await snap(l, "08-start");
+  await l.getByRole("button", { name: "Nächstes Beispiel" }).click();
+  await expect(l.locator(".feature-link")).toHaveAccessibleName(/Analogkamera/);
+  await l.getByRole("button", { name: "Vorheriges Beispiel" }).click();
+  await expect(l.locator(".feature-link")).toHaveAccessibleName(
+    /Wanderrucksack/,
+  );
   await l.locator(".discovery").evaluate((el) => el.scrollIntoView());
   await l.screenshot({ path: "docs/screenshots/01-feed.png" });
   await l.setViewportSize({ width: 1440, height: 900 });

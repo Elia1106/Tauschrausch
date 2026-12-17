@@ -147,8 +147,7 @@ sup {
   padding: 0 30px;
   font-size: 18px;
 }
-.spotlight,
-.empty-feature {
+.spotlight {
   border-radius: 30px;
   position: relative;
   min-width: 0;
@@ -156,8 +155,7 @@ sup {
   background: linear-gradient(135deg, #342152, #110e24);
   aspect-ratio: 1.12;
 }
-.feature-link,
-.empty-feature {
+.feature-link {
   display: block;
   position: absolute;
   inset: 0;
@@ -201,6 +199,9 @@ sup {
   text-overflow: ellipsis;
   overflow: hidden;
 }
+.byline .avatar i.ph {
+  font-size: 21px;
+}
 .byline .avatar {
   width: 38px;
   height: 38px;
@@ -219,29 +220,6 @@ sup {
 }
 .slide-controls button:hover {
   background: var(--foam);
-}
-.empty-feature {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  justify-content: center;
-  gap: 12px;
-  color: white;
-  padding: 12%;
-  font-size: clamp(25px, 3vw, 50px);
-  letter-spacing: -0.045em;
-  line-height: 1.08;
-  background: radial-gradient(
-    ellipse at top right,
-    #f04893 0%,
-    transparent 65%
-  );
-}
-.empty-feature i.ph {
-  font-size: 1.3em;
-}
-.empty-feature:hover {
-  color: white;
 }
 .discovery {
   scroll-margin-top: 32px;
@@ -716,9 +694,7 @@ fieldset.cats {
   .feature-link > [role="img"] {
     width: 100%;
   }
-  .empty-feature {
-    aspect-ratio: auto;
-  }
+
   .discovery h2 {
     margin-bottom: 10px;
   }
