@@ -3,6 +3,16 @@ import { randomBytes, scryptSync } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { setup, names } from "./database.mjs";
 const { db, users, act, add } = await setup();
+// Isolated warning for the optional presentation. No scheduler, no real accounts.
+if (process.argv.includes("--inactivity")) {
+  await db.query(
+    "update market.members set active=now()-interval '60 days' where id=$1",
+    [users[3]],
+  );
+  await db.exec(
+    "update market.retention set inactive_days=50,grace_days=10,project_ref=repeat('x',20),approved_at=now(); select market.process_inactivity();",
+  );
+}
 const sessions = new Map(),
   accounts = new Map();
 const port = Number(process.env.DEMO_PORT || 5174);

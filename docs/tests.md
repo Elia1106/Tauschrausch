@@ -5,7 +5,7 @@ Die [Matrix](anforderungen.md) enthält den Stand jeder Abnahme-ID. Getestet wur
 |Befehl|Ergebnis und Nachweis|
 |---|---|
 |npm.cmd run build|Bestanden. Strict TypeScript und Vite. Hinweise von React Router zu use client beim Bundeln.|
-|npm.cmd run lint|Keine Fehler. 13 Warnungen zu CSS-Reihenfolge und Non-null-Zugriffen sowie 34 Hinweise.|
+|npm.cmd run lint|Keine Fehler. 34 Warnungen und 45 Hinweise, überwiegend zu Selektoren und Code-Stil.|
 |npm.cmd test|Drei PostgreSQL-Tests in tests/market.test.mjs bestanden. Je Test eine leere Datenbank und Neuaufbau des SQL-Kerns.|
 |node --test tests/inactivity.test.mjs|Zusätzlicher Unit-Test bestanden. Vorwarnung, Schonfrist, Reaktivierung, Schutz und Prüfstatus mit fiktiven Fristen.|
 |npm.cmd run e2e|Vier Tests aus tests/app.spec.mjs bestanden. Tausch und Schenkung mit getrennten Chromium-Kontexten, zwei Gasttests und Inserat mit Rückfrage.|
@@ -21,10 +21,16 @@ Der SQL-Test ruft die Funktion unter anon beziehungsweise authenticated mit serv
 
 Docker und Supabase-Anmeldung fehlten. Keine gehosteten Daten verändert. Nach Einrichtung die Migration im isolierten Supabase-Testprojekt ausführen. Mit zwei Konten und einem dritten Leser die Demo wiederholen, private Entwürfe und Fotos als Gast prüfen, getrennte Realtime-Sitzungen und erneuten Verbindungsaufbau testen. Nach Passwortänderung das alte Passwort abweisen lassen. Im Dashboard Free-Plan, eu-central-2, Mailversand und Auth-Regeln protokollieren. Keine erfolgreiche Supabase-Prüfung aus der lokalen Demo ableiten.
 
-Weitere Grenzen sind der vollständige Datenabruf pro Aktualisierung, die begrenzte Ortsauswahl und mögliche ungenutzte Fotos nach abgebrochenen Uploads oder ersetzt gebliebenen Profilbildern. Eine automatische Bereinigung braucht einen Abgleich mit Entwürfen, abgeschlossenen Vorgängen und Profilen. Der Inaktivitäts-Probelauf greift auf keine Konten zu. Externe Hinweise würden gesonderte Opt-ins, einen Zustelldienst, Push-Schlüssel und serverseitige Auslieferung benötigen. Social-Logins erfordern Anbieterregistrierung und Redirect-URLs. Es sind keine externen Kanäle aktiviert.
+Weitere Grenzen sind der vollständige Datenabruf pro Aktualisierung, mögliche ungenutzte Fotos nach abgebrochenen Uploads oder ersetzt gebliebenen Profilbildern. Eine automatische Bereinigung braucht einen Abgleich mit Entwürfen, abgeschlossenen Vorgängen und Profilen. Der lokale Probelauf verwendet ausschliesslich fiktive Konten. Externe Hinweise würden gesonderte Opt-ins, einen Zustelldienst, Push-Schlüssel und serverseitige Auslieferung benötigen. Social-Logins erfordern Anbieterregistrierung und Redirect-URLs. Es sind keine externen Kanäle aktiviert.
 
 ## Nachtrag zur gehosteten Instanz am 17.12.2026
 
 Nach der lokalen Abnahme wurde das Free-Projekt Tauschrausch-Zuerich in eu-central-2 eingerichtet. Die Projektabfrage bestätigte ACTIVE_HEALTHY und PostgreSQL 17. Die Marktplatzmigration wurde angewendet. Der Bucket photos ist privat mit WebP-Limit 2 MiB. public.alerts ist in supabase_realtime enthalten. Ein HTTP-Aufruf der RPC mit dem öffentlichen Client-Schlüssel lieferte einen leeren Gastbestand. Eine zurückgerollte SQL-Transaktion prüfte Profiltrigger und Identität unter der Rolle authenticated.
 
 Im Dashboard wurden die Site URL auf die Railway-Origin, die Redirects auf diese und die beiden Entwicklungsadressen sowie die Passwortanforderungen auf zehn Zeichen mit beiden Schreibweisen und Ziffer gesetzt. Die Auth-Schnittstelle bestätigt aktivierte Anmeldung mit E-Mail-Bestätigung. Mailzustellung, echte Sitzungen, Live-Uploads und Realtime-Zustellung wurden damit noch nicht durchgespielt. Die privaten Tabellen sind absichtlich nicht über direkte Policies freigegeben. Die Anwendung nutzt die geprüften Funktionen.
+
+## Zusatzprüfung für C02 und Gestaltung
+
+Alle sechs Tests mit `npm.cmd test` und alle fünf Browserfälle mit `npm.cmd run e2e` bestanden. tests/retention.test.mjs prüft die Fristfreigabe, einen reinen Probelauf, eine einmalige Warnung, Reaktivierung, eine spätere Anmeldung, Schutz bis zum Abschluss und offene Meldungen zu Profil, Artikel und Tausch. Der Abschluss läuft in einer flüchtigen Testdatenbank. Die Aufrufe von Storage und Auth sind im Test durch lokale Funktionen ersetzt. Playwright prüft zusätzlich den Wechsel zwischen Tauschen und Verschenken, die Grösse der Kennzeichnungen, die Profilübersicht, die Warnung bei Mia und die Reaktivierung nach einem Reload.
+
+In Supabase wurde der geschützte Dienst mit einem ungültigen Auftrag ohne Konto-ID aufgerufen. Der Dienst lehnte ihn ab. Die Fristen wurden nach Freigabe eingetragen und der tägliche Auftrag ist aktiv. Bei der Prüfung gab es keine fälligen Konten, Warnungen oder Löschaufträge. Der Prüflauf in einer zurückgerollten Transaktion hatte keine Änderungen. Eine echte Auth-Löschung und eine Zustellung ausserhalb der App wurden nicht getestet.

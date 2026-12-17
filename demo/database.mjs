@@ -47,7 +47,7 @@ export async function setup() {
   const db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create schema auth; create schema storage;
  create table storage.objects(bucket_id text,name text primary key,data text);
- create table auth.users(id uuid primary key default gen_random_uuid(),raw_user_meta_data jsonb);
+ create table auth.users(last_sign_in_at timestamptz,id uuid primary key default gen_random_uuid(),raw_user_meta_data jsonb);
  create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('app.uid',true),'')::uuid $$;`);
   const dir = "supabase/migrations/";
   await db.exec(
@@ -61,6 +61,12 @@ export async function setup() {
       dir + readdirSync(dir).find((n) => n.endsWith("_swiss_localities.sql")),
       "utf8",
     ),
+  );
+  await db.exec(
+    readFileSync(
+      dir + readdirSync(dir).find((n) => n.endsWith("_inactive_accounts.sql")),
+      "utf8",
+    ).split("-- Hosted services")[0],
   );
   const add = async (name) =>
     (

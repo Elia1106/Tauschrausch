@@ -31,10 +31,23 @@ test("Tausch und Schenkung", async ({ browser }) => {
   mkdirSync("docs/screenshots", { recursive: true });
   const l = await login(browser, "lukas"),
     e = await login(browser, "elena");
-  await snap(l, "01-feed");
+  await snap(l, "08-start");
+  await l.locator(".discovery").evaluate((el) => el.scrollIntoView());
+  await l.screenshot({ path: "docs/screenshots/01-feed.png" });
   await l.setViewportSize({ width: 1440, height: 900 });
   await snap(l, "06-desktop");
+  await l.getByRole("link", { name: "Profil", exact: true }).click();
+  await l.locator(".metrics").waitFor();
+  await snap(l, "09-profil");
   await l.setViewportSize({ width: 390, height: 844 });
+  await snap(l, "10-profil-mobil");
+  await l.locator(".brand").click();
+  await l.locator("article").first().waitFor();
+  await l.setViewportSize({ width: 390, height: 844 });
+  await l.getByRole("button", { name: "Verschenken", exact: true }).click();
+  await expect(l.locator(".pitch h1")).toContainText("Freude");
+  await l.getByRole("button", { name: "Tauschen", exact: true }).click();
+  await l.getByRole("button", { name: "Angebote entdecken" }).click();
   await l.getByLabel("Suche").fill("Wanderrucksack");
   await expect(l.locator("article")).toHaveCount(1);
   await click(l, "Camping-Rucksack 45 l");
@@ -85,6 +98,13 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await expect(l.getByText("Bewerten")).toHaveCount(0);
   const m = await login(browser, "mia"),
     s = await login(browser, "sarah");
+  await expect(m.getByRole("alert")).toContainText("Dein Konto ist inaktiv");
+  await m.screenshot({ path: ".local/warnung.png" });
+  await m.getByRole("button", { name: "Konto behalten" }).click();
+  await expect(m.getByRole("alert")).toHaveCount(0);
+  await m.reload();
+  await m.locator("article").first().waitFor();
+  await expect(m.getByRole("alert")).toHaveCount(0);
   await click(m, "Babykleider-Paket Grösse 56–68");
   await click(m, "Gratis anfragen");
   await click(m, "Anfrage senden");
@@ -113,6 +133,12 @@ for (const engine of ["chromium", "webkit"])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
+      const badge = p.locator(".card-photo .tag").first();
+      const frame = p.locator(".card-photo").first();
+      const tagBox = await badge.boundingBox(),
+        photoBox = await frame.boundingBox();
+      expect(tagBox.height).toBeLessThan(photoBox.height / 2);
+      expect(tagBox.y).toBeGreaterThan(photoBox.y + photoBox.height / 2);
       await p.locator("article a").first().click();
       await p.reload();
       await p.locator(".detail .primary").click();
@@ -124,7 +150,7 @@ for (const engine of ["chromium", "webkit"])
 test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
   const l = await login(browser, "lukas"),
     s = await login(browser, "sarah");
-  await click(l, "Einstellen");
+  await l.getByRole("link", { name: "Einstellen", exact: true }).click();
   await l.locator("input[type=file]").setInputFiles("public/angebote.png");
   await expect(l.locator(".thumb img")).toHaveAttribute(
     "src",

@@ -11,3 +11,9 @@ Mit npm run demo frisch starten. Zwei verschiedene Browser oder ein normales und
 [Feed](screenshots/01-feed.png) · [Detail](screenshots/02-rucksack.png) · [Auswahl](screenshots/03-auswahl.png) · [Bestätigung](screenshots/04-bestaetigen.png) · [Chat](screenshots/05-match-chat.png) · [Desktop](screenshots/06-desktop.png) · [Tauschübersicht](screenshots/07-tausch.png)
 
 Die 20 Fotos in public/angebote.png wurden für das Projekt mit OpenAI Imagegen als zusammenhängendes Raster generiert. Die App zeigt die einzelnen Bildbereiche per CSS. Die Konten und Artikel sind fiktiv. Die Ortswahl schlägt beim Tippen Ortschaften und Postleitzahlen aus dem amtlichen Verzeichnis von swisstopo vor.
+
+## Inaktivität vorführen
+
+Für die separate Demo mit Vorwarnung `npm.cmd run demo -- --inactivity` statt des normalen Demostarts verwenden. Als mia@demo.test anmelden. Die Demo nutzt fiktive Fristen von 50 und 10 Tagen. «Konto behalten» wählen und neu laden. Die Warnung ist verschwunden. Die Demo hat keinen automatischen Löschauftrag.
+
+[Startseite auf dem Handy](screenshots/08-start.png) · [Profil am Desktop](screenshots/09-profil.png) · [Profil auf dem Handy](screenshots/10-profil-mobil.png)

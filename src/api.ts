@@ -63,6 +63,12 @@ export type Filter = {
   quality: string;
 };
 export type Data = {
+  inactivity?: {
+    enabled: boolean;
+    due: string | null;
+    days: number | null;
+    grace: number | null;
+  };
   me: string;
   result: string;
   people: Person[];

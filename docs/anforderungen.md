@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Die Funktionstests beziehen sich auf die isolierte lokale Demo. Den späteren Cloud-Test dokumentiert das Testprotokoll. Die Test-IDs folgen dem Auftrag. PGlite, die vierte Person Mia, die sechs Orte und die globale Schreibsperre sind eigene Umsetzungsentscheidungen.
+Die Funktionstests beziehen sich auf die isolierte lokale Demo. Den späteren Cloud-Test dokumentiert das Testprotokoll. Die Test-IDs folgen dem Auftrag. PGlite, die vierte Person Mia, das integrierte Ortsverzeichnis und die globale Schreibsperre sind eigene Umsetzungsentscheidungen.
 
 |Vorgabe|Herkunft|Priorität|Umsetzung|Test-ID|Ergebnis|Offen|
 |---|---|---|---|---|---|---|
@@ -24,5 +24,5 @@ Die Funktionstests beziehen sich auf die isolierte lokale Demo. Den späteren Cl
 |Störungen|Technik|B|Fehlerhinweise und veraltete Versionen|B11|teilweise|Offline-Wiederholung, abgelaufene Sitzung, Doppelklick|
 |Responsive|Technik|B|vier Grössen, zwei Engines|B12|teilweise|echtes Gerät, Tastatur und vollständige Fokusprüfung|
 |PWA und Kalender|Erweiterung|C|Manifest, Offline-Seite, ICS|C01|implementiert|Installation und Kalenderimport prüfen|
-|Inaktivität|Erweiterung|C|reiner Fristen-Probelauf|C02|lokal geprüft|Fristenfreigabe, Zustellung, Anonymisierung|
+|Inaktivität|Erweiterung|C|Vorwarnung in der App, Reaktivierung, Schutz und Bereinigung|C02|lokal geprüft, 180 + 30 Tage freigegeben, Cron aktiv|Echte Löschung bewusst nicht getestet|
 |Externe Kanäle und Anbieter|Erweiterung|C|ausgeblendet|C03|offen|Push, Mail, Social-Logins, private Chatbilder und Moderationsansicht|

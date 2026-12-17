@@ -21,10 +21,11 @@ import {
   type Deal,
   type Filter,
 } from "./api";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/outfit";
 import "@phosphor-icons/web/regular";
 import { Town, distance } from "./Town";
 import "./style.css";
+import "./brand.css";
 const qualities = ["Neu", "Wie neu", "Gut", "Gebraucht", "Reparaturbedürftig"];
 const clear = { q: "", cat: "", mode: "", town: "", radius: "", quality: "" };
 const zone = "Europe/Zurich";
@@ -122,15 +123,18 @@ function Grid({
       {list.map((i) => (
         <article key={i.id}>
           <Link to={"/item/" + i.id}>
-            <Photo path={i.pics[0]} title={i.title} />
-            <span className={"tag " + (i.gift ? "gift" : "")}>
-              {icon(i.gift ? "gift" : "arrows-left-right")}
-              {i.gift ? "Gratis" : "Tauschen"}
-            </span>
+            <div className="card-photo">
+              <Photo path={i.pics[0]} title={i.title} />
+              <span className={"tag " + (i.gift ? "gift" : "")}>
+                {icon(i.gift ? "gift" : "repeat")}
+                {i.gift ? "Gratis" : "Tauschen"}
+              </span>
+            </div>
             <strong>{i.title}</strong>
             <small>
-              {i.state === "Verfügbar" ? i.quality : i.state} ·{" "}
-              {i.town.slice(5)}
+              {icon("map-pin")}
+              {i.town.slice(5)} ·{" "}
+              {i.state === "Verfügbar" ? i.quality : i.state}
               {town && Number.isFinite(distance(town, i.town))
                 ? " · ca. " + distance(town, i.town).toFixed(1) + " km"
                 : ""}
@@ -164,6 +168,134 @@ function match(i: Item, h: string) {
 function score(i: Item, h: string) {
   return Number(!!match(i, h));
 }
+function jumpToMarket() {
+  const section = document.getElementById("angebote");
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({
+    block: "start",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
+}
+function Hero({ browse }: { browse: (gift: boolean) => void }) {
+  const { data, person } = useApp();
+  const [gift, mode] = useState(false),
+    [slide, move] = useState(0);
+  const offers = data.items.filter(
+    (i) => i.state === "Verfügbar" && i.gift === gift && i.pics.length,
+  );
+  const featured = offers[slide % offers.length];
+  const benefits = gift
+    ? [
+        "Gib weiter, was du nicht mehr brauchst",
+        "Verschenke ohne Gegenleistung",
+        "Wähle selbst, wer deinen Artikel bekommt",
+      ]
+    : [
+        "Finde Angebote in deiner Nähe",
+        "Tausche einen oder mehrere Artikel auf einmal",
+        "Vereinbare die Übergabe direkt im Chat",
+      ];
+  return (
+    <div className="intro">
+      <div className="pitch">
+        <div className="modes">
+          {["Tauschen", "Verschenken"].map((label, j) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={gift === (j === 1)}
+              onClick={() => {
+                mode(j === 1);
+                move(0);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <h1>
+          {gift ? (
+            <>
+              Mach anderen
+              <br />
+              <em>eine Freude.</em>
+            </>
+          ) : (
+            <>
+              Gib Dingen ein
+              <br />
+              <em>zweites Leben.</em>
+            </>
+          )}
+        </h1>
+        <ul>
+          {benefits.map((point) => (
+            <li key={point}>
+              {icon("check")}
+              {point}
+            </li>
+          ))}
+        </ul>
+        {featured ? (
+          <button type="button" className="action" onClick={() => browse(gift)}>
+            {icon("sparkle")}
+            {gift ? "Gratisangebote ansehen" : "Angebote entdecken"}
+          </button>
+        ) : (
+          <Link className="action" to="/edit">
+            {icon("plus")}Artikel einstellen
+          </Link>
+        )}
+      </div>
+      <div className="spotlight">
+        {featured ? (
+          <>
+            <Link
+              className="feature-link"
+              to={"/item/" + featured.id}
+              aria-label={"Angebot öffnen · " + featured.title}
+            >
+              <Photo path={featured.pics[0]} title={featured.title} />
+            </Link>
+            <Link className="byline" to={"/user/" + featured.owner}>
+              <Avatar id={featured.owner} />
+              <span>{person(featured.owner)?.name}</span>
+            </Link>
+            {offers.length > 1 && (
+              <div className="slide-controls">
+                {[-1, 1].map((dir) => (
+                  <button
+                    type="button"
+                    aria-label={
+                      dir === 1 ? "Nächstes Angebot" : "Vorheriges Angebot"
+                    }
+                    key={dir}
+                    onClick={() =>
+                      move((slide + dir + offers.length) % offers.length)
+                    }
+                  >
+                    {icon(dir === 1 ? "arrow-right" : "arrow-left")}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <Link className="empty-feature" to="/edit">
+            {icon(gift ? "gift" : "repeat")}
+            <b>
+              {gift ? "Das erste Geschenk" : "Der erste Tausch"} könnte von dir
+              sein.
+            </b>
+            {icon("arrow-up-right")}
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
 function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
   const { data, me, person, run, login } = useApp(),
     [open, toggle] = useState(false),
@@ -174,6 +306,7 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
     ...data.items.filter((i) => i.owner === me).map((i) => i.wish),
   ].join(",");
   const f = filter;
+  const extra = cats.filter((_, j) => ![0, 1, 8, 4].includes(j));
   const list = data.items.filter(
     (i) =>
       i.state === "Verfügbar" &&
@@ -205,54 +338,100 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
   );
   return (
     <>
-      <div className="cats">
-        {["", ...cats].map((c, j) => (
+      <Hero
+        browse={(gift) => {
+          set({ ...clear, mode: gift ? "Gratis" : "" });
+          requestAnimationFrame(jumpToMarket);
+        }}
+      />
+      <div className="discovery" id="angebote" tabIndex={-1}>
+        <h2>Entdecken</h2>
+        <div className="tools">
+          <label className="search">
+            {icon("magnifying-glass")}
+            <input
+              type="search"
+              aria-label="Suche"
+              placeholder="Was suchst du?"
+              value={f.q}
+              onChange={(e) => set({ ...f, q: e.target.value })}
+            />
+          </label>
+          <button
+            className="location"
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              toggle(true);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLInputElement>(".panel .town input")
+                  ?.focus(),
+              );
+            }}
+          >
+            {icon("map-pin")}
+            <span>
+              {f.town
+                ? f.town.slice(5) + (f.radius ? " · " + f.radius + " km" : "")
+                : "Alle Orte"}
+            </span>
+            {icon("caret-down")}
+          </button>
           <button
             type="button"
-            key={c}
-            className={c === f.cat ? "active" : ""}
-            onClick={() => set({ ...f, cat: c })}
+            className="filter-toggle"
+            aria-expanded={open}
+            aria-label="Filter"
+            onClick={() => toggle(!open)}
           >
-            {icon(
-              [
-                "squares-four",
-                "mountains",
-                "baby",
-                "cooking-pot",
-                "puzzle-piece",
-                "book-open",
-                "t-shirt",
-                "palette",
-                "headphones",
-                "armchair",
-                "dots-three",
-              ][j],
-            )}
-            {c || "Alle"}
+            {icon("sliders-horizontal")}Filter
           </button>
-        ))}
+        </div>
+        <fieldset className="cats" aria-label="Kategorien">
+          {["", cats[0], cats[1], cats[8], cats[4]].map((c) => (
+            <button
+              type="button"
+              key={c}
+              aria-pressed={c === f.cat}
+              className={c === f.cat ? "active" : ""}
+              onClick={() => set({ ...f, cat: c })}
+            >
+              {c || "Alle"}
+            </button>
+          ))}
+          <select
+            aria-label="Weitere Kategorien"
+            value={extra.includes(f.cat) ? f.cat : ""}
+            className={extra.includes(f.cat) ? "active" : ""}
+            onChange={(e) => set({ ...f, cat: e.target.value })}
+          >
+            <option value="">Weitere</option>
+            {options(extra)}
+          </select>
+        </fieldset>
       </div>
-      <div className="row bar">
-        <h1>Entdecken</h1>
-        <small>{list.length} Angebote</small>
-        <span className="space" />
-        <button type="button" className="outline" onClick={() => toggle(!open)}>
-          {icon("sliders-horizontal")}Filter
-        </button>
-        <select
-          aria-label="Sortierung"
-          value={sort}
-          onChange={(e) => order(e.target.value)}
-        >
-          {options([
-            "Neueste",
-            ...(f.town ? ["In der Nähe"] : []),
-            ...(h.replaceAll(",", "") ? ["Für dich"] : []),
-          ])}
-        </select>
-      </div>
+      {Object.values(f).some(Boolean) && (
+        <small className="result-count" role="status">
+          {list.length} {list.length === 1 ? "Angebot" : "Angebote"}
+        </small>
+      )}
       {open && (
         <div className="panel row">
+          <label>
+            Sortierung{" "}
+            <select
+              aria-label="Sortierung"
+              value={sort}
+              onChange={(e) => order(e.target.value)}
+            >
+              {options([
+                "Neueste",
+                ...(f.town ? ["In der Nähe"] : []),
+                ...(h.replaceAll(",", "") ? ["Für dich"] : []),
+              ])}
+            </select>
+          </label>
           {field("mode", "Angebotsart", ["Gratis", "Tauschen"])}
           {field("quality", "Zustand", qualities)}
           <Town
@@ -327,8 +506,14 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
     </>
   );
 }
+function shareProfile(id: string) {
+  shareUrl("#/user/" + id);
+}
 function share() {
-  const url = location.origin + location.pathname + location.hash;
+  shareUrl(location.hash);
+}
+function shareUrl(hash: string) {
+  const url = location.origin + location.pathname + hash;
   if (navigator.share) navigator.share({ url }).catch(() => {});
   else
     navigator.clipboard.writeText(url).then(
@@ -1133,149 +1318,322 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
     draft = pref("draft", "current"),
     done = data.deals.filter((d) => d.state === "Abgeschlossen");
   if (!p) return <p>Profil fehlt</p>;
+  const owned = data.items.filter(
+    (i) => i.owner === id && (mine || i.state === "Verfügbar"),
+  );
+  const swaps = done.filter((x) => !x.gift),
+    gifts = done.filter((x) => x.gift && x.b === me).length,
+    exchanged = swaps.reduce((n, d) => n + 1 + d.bundle.length, 0),
+    pending = data.deals.filter((x) =>
+      ["Offen", "Vorschlag", "Änderung"].includes(x.state),
+    ),
+    next = data.deals
+      .filter((x) =>
+        ["Match bestätigt", "Übergabe ausstehend"].includes(x.state),
+      )
+      .sort((a, b) =>
+        (a.meet?.time || "z").localeCompare(b.meet?.time || "z"),
+      )[0],
+    cover = next
+      ? data.items.find((i) => i.id === next.item)
+      : owned.find((i) => i.state === "Verfügbar");
   return (
-    <>
-      <section>
-        <div className="row">
-          <Avatar id={id} />
-          <h1>{p.name}</h1>
-          <button type="button" onClick={share}>
-            Teilen
-          </button>
-        </div>
-        <p>
-          {p.town} · {p.total} Abschlüsse · {rating(data, id)}
-        </p>
-        <p>
-          {p.bio} {p.interests}
-        </p>
-        {mine ? (
+    <div className="workspace">
+      <div className="dash-rail">
+        <Avatar id={id} />
+        {mine && (
           <>
-            <div className="row">
-              <button type="button" onClick={() => set(!edit)}>
-                Profil bearbeiten
+            <Link to="/profile" title="Übersicht" aria-label="Übersicht">
+              {icon("squares-four")}
+            </Link>
+            <Link
+              to="/edit"
+              title="Artikel einstellen"
+              aria-label="Artikel einstellen"
+            >
+              {icon("plus")}
+            </Link>
+            <Link to="/box" title="Zum Postfach" aria-label="Zum Postfach">
+              {icon("chat-circle")}
+            </Link>
+            <Link to="/saved" title="Zur Merkliste" aria-label="Zur Merkliste">
+              {icon("heart")}
+            </Link>
+            <Link to="/alerts" title="Alle Hinweise" aria-label="Alle Hinweise">
+              {icon("bell")}
+            </Link>
+          </>
+        )}
+        <button
+          type="button"
+          title="Teilen"
+          aria-label="Teilen"
+          onClick={() => shareProfile(id)}
+        >
+          {icon("share-network")}
+        </button>
+      </div>
+      <div className="dash-body">
+        <div className="dash-heading">
+          <Avatar id={id} />
+          <div className="greeting">
+            <h1>{p.name}</h1>
+            <small>
+              {p.town ? p.town + " · " : ""}
+              {p.total} Abschlüsse · {rating(data, id)}
+            </small>
+          </div>
+          {mine ? (
+            <>
+              <button
+                type="button"
+                className="action"
+                aria-expanded={edit}
+                onClick={() => set(!edit)}
+              >
+                {icon("pencil-simple")}
+                {edit ? "Schliessen" : "Profil bearbeiten"}
               </button>
               <button
                 type="button"
+                className="mobile-share"
+                onClick={() => shareProfile(id)}
+                aria-label="Profil teilen"
+              >
+                {icon("share-network")}
+              </button>
+              <button
+                type="button"
+                className="logout"
                 onClick={() => run("logout", {}, () => go("/"))}
               >
-                Abmelden
+                {icon("sign-out")}Abmelden
               </button>
+            </>
+          ) : (
+            <button type="button" className="action" onClick={share}>
+              {icon("share-network")}Teilen
+            </button>
+          )}
+        </div>
+        {(p.bio || p.interests) && (
+          <p className="bio">
+            {p.bio} {p.interests}
+          </p>
+        )}
+        {mine && edit && (
+          <section className="edit-card">
+            <h2>Profil bearbeiten</h2>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const obj = Object.fromEntries(new FormData(e.currentTarget)),
+                  file = obj.file as File;
+                delete obj.file;
+                try {
+                  await run(
+                    "profile",
+                    {
+                      ...obj,
+                      avatar: file.size
+                        ? (await upload(file, me)).path
+                        : p.avatar,
+                    },
+                    () => set(false),
+                  );
+                } catch (err) {
+                  fail(String(err));
+                }
+              }}
+            >
+              <label>
+                Anzeigename
+                <input
+                  required
+                  name="name"
+                  defaultValue={p.name}
+                  maxLength={45}
+                />
+              </label>
+              <label>
+                Foto
+                <input type="file" name="file" accept="image/*" />
+              </label>
+              <Town value={p.town || ""} />
+              <label>
+                Über mich
+                <textarea
+                  name="bio"
+                  defaultValue={p.bio || ""}
+                  maxLength={400}
+                />
+              </label>
+              <label>
+                Interessen und Lieblingskategorien
+                <input
+                  name="interests"
+                  maxLength={200}
+                  defaultValue={p.interests || ""}
+                />
+              </label>
+              <button type="submit">Speichern</button>
+            </form>
+          </section>
+        )}
+        {mine && (
+          <>
+            <div className="dashboard-hero">
+              <div className="dash-feature">
+                {cover && <Photo path={cover.pics[0]} title={cover.title} />}
+                <div>
+                  <small>
+                    {draft
+                      ? "Entwurf"
+                      : next
+                        ? "Nächste Übergabe"
+                        : "Dein Marktplatz"}
+                  </small>
+                  <h2>
+                    {draft
+                      ? draft.val.title || "Angebot fertigstellen"
+                      : next
+                        ? next.title
+                        : "Bereit für den nächsten Tausch?"}
+                  </h2>
+                  {next && !draft && (
+                    <p>
+                      {next.meet?.ok
+                        ? date(next.meet.time) + " · " + next.meet.place
+                        : next.state}
+                    </p>
+                  )}
+                  <div className="row">
+                    <Link
+                      className="action"
+                      to={draft ? "/edit" : next ? "/deal/" + next.id : "/edit"}
+                    >
+                      {draft
+                        ? "Entwurf fortsetzen"
+                        : next
+                          ? "Zum Tausch"
+                          : "Artikel einstellen"}
+                      {icon("arrow-right")}
+                    </Link>
+                    {draft && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          run("pref", { kind: "draft", key: "current" }, () =>
+                            draft.val.pics.forEach(remove),
+                          )
+                        }
+                      >
+                        Verwerfen
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="summary-card">
+                <div>
+                  <h2>Meine Bilanz</h2>
+                  <p>
+                    {swaps.length} Tauschvorgänge · {gifts} verschenkt
+                  </p>
+                </div>
+                <div className="activity-blocks" aria-hidden="true">
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <span
+                      key={"unit-" + String(24 - i)}
+                      className={i < Math.min(24, exchanged) ? "filled" : ""}
+                    />
+                  ))}
+                </div>
+                <div className="balance">
+                  <strong>{exchanged}</strong> Artikel getauscht
+                </div>
+              </div>
             </div>
-            {edit && (
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const obj = Object.fromEntries(new FormData(e.currentTarget)),
-                    file = obj.file as File;
-                  delete obj.file;
-                  try {
-                    await run(
-                      "profile",
-                      {
-                        ...obj,
-                        avatar: file.size
-                          ? (await upload(file, me)).path
-                          : p.avatar,
-                      },
-                      () => set(false),
-                    );
-                  } catch (err) {
-                    fail(String(err));
-                  }
-                }}
-              >
-                <label>
-                  Anzeigename
-                  <input
-                    required
-                    name="name"
-                    defaultValue={p.name}
-                    maxLength={45}
-                  />
-                </label>
-                <label>
-                  Foto
-                  <input type="file" name="file" accept="image/*" />
-                </label>
-                <Town value={p.town || ""} />
-                <label>
-                  Über mich
-                  <textarea
-                    name="bio"
-                    defaultValue={p.bio || ""}
-                    maxLength={400}
-                  />
-                </label>
-                <label>
-                  Interessen und Lieblingskategorien
-                  <input
-                    name="interests"
-                    maxLength={200}
-                    defaultValue={p.interests || ""}
-                  />
-                </label>
-                <button type="submit">Speichern</button>
-              </form>
-            )}
-            <aside>
-              {done.filter((x) => !x.gift).length} Tauschvorgänge ·{" "}
-              {done
-                .filter((x) => !x.gift)
-                .reduce((a, d) => a + 1 + d.bundle.length, 0)}{" "}
-              Artikel getauscht ·{" "}
-              {done.filter((x) => x.gift && x.b === me).length} verschenkt
-            </aside>
-            {draft && (
-              <div className="row">
-                <Link to="/edit">Entwurf fortsetzen</Link>
-                <button
-                  type="button"
-                  onClick={() =>
-                    run("pref", { kind: "draft", key: "current" }, () =>
-                      draft.val.pics.forEach(remove),
-                    )
+            <div className="metrics">
+              {[
+                [
+                  "Aktive Inserate",
+                  "storefront",
+                  owned.filter((x) => x.state === "Verfügbar").length,
+                ],
+                ["Anfragen", "chat-circle", pending.length],
+                [
+                  "Auf der Merkliste",
+                  "heart",
+                  data.prefs.filter((x) => x.kind === "heart").length,
+                ],
+              ].map(([label, symbol, value], i) => (
+                <Link
+                  key={label}
+                  to={["/profile", "/box", "/saved"][i]}
+                  onClick={
+                    i === 0
+                      ? (e) => {
+                          e.preventDefault();
+                          document
+                            .getElementById("my-items")
+                            ?.scrollIntoView({ block: "start" });
+                        }
+                      : undefined
                   }
                 >
-                  Verwerfen
-                </button>
+                  <span>
+                    {icon(String(symbol))}
+                    {label}
+                  </span>
+                  <strong>{value}</strong>
+                  {icon("arrow-up-right")}
+                </Link>
+              ))}
+            </div>
+            {data.prefs.some((x) => x.kind === "search") && (
+              <div className="dash-card">
+                <h2>Suchaufträge</h2>
+                {data.prefs
+                  .filter((x) => x.kind === "search")
+                  .map((x) => (
+                    <div className="row" key={x.key}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          apply(x.val);
+                          go("/");
+                        }}
+                      >
+                        {x.key}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          run("pref", {
+                            ...x,
+                            val: { ...x.val, paused: !x.val.paused },
+                          })
+                        }
+                      >
+                        {x.val.paused ? "Aktivieren" : "Pausieren"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          run("pref", { kind: x.kind, key: x.key })
+                        }
+                      >
+                        Löschen
+                      </button>
+                    </div>
+                  ))}
               </div>
             )}
-            {data.prefs
-              .filter((x) => x.kind === "search")
-              .map((x) => (
-                <div className="row" key={x.key}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      apply(x.val);
-                      go("/");
-                    }}
-                  >
-                    {x.key}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      run("pref", {
-                        ...x,
-                        val: { ...x.val, paused: !x.val.paused },
-                      })
-                    }
-                  >
-                    {x.val.paused ? "Aktivieren" : "Pausieren"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => run("pref", { kind: x.kind, key: x.key })}
-                  >
-                    Löschen
-                  </button>
-                </div>
-              ))}
           </>
-        ) : (
-          <>
+        )}
+        {!mine && (
+          <div className="row">
             <Report subject={id} />
             <button
               type="button"
@@ -1291,29 +1649,57 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             >
               {block ? "Freigeben" : "Blockieren"}
             </button>
-          </>
+          </div>
         )}
-        {data.reviews
-          .filter((x) => x.target === id)
-          .map((x) => (
-            <p key={x.key}>
-              {"★".repeat(x.stars)} {x.body}
+        <h2 id="my-items">{mine ? "Meine Inserate" : "Verfügbare Angebote"}</h2>
+        {owned.length ? (
+          <Grid list={owned} />
+        ) : (
+          <div className="dash-card">
+            {mine ? (
+              <>
+                Du hast noch keine Inserate.{" "}
+                <Link to="/edit">Ersten Artikel einstellen</Link>
+              </>
+            ) : (
+              "Zurzeit keine Angebote."
+            )}
+          </div>
+        )}
+        {data.reviews.some((x) => x.target === id) && (
+          <div className="dash-card">
+            <h2>Bewertungen</h2>
+            {data.reviews
+              .filter((x) => x.target === id)
+              .map((x) => (
+                <p key={x.key}>
+                  <span className="stars">{"★".repeat(x.stars)}</span> {x.body}
+                </p>
+              ))}
+          </div>
+        )}
+        {mine && (
+          <details className="policy">
+            <summary>Inaktivität und Kontolöschung</summary>
+            <p>
+              {data.inactivity?.enabled
+                ? `Nach ${data.inactivity.days} Tagen ohne Aktivität erhältst du hier und unter Hinweise eine Vorwarnung. Du hast dann ${data.inactivity.grace} Tage Zeit, dein Konto über „Konto behalten“ oder eine erneute Anmeldung zu reaktivieren. Offene Vereinbarungen und ungeklärte Meldungen schützen dein Konto. Bei der Löschung werden dein Zugang, deine Bilder und persönlichen Angaben entfernt. Abgeschlossene Geschäfte bleiben ohne deinen Namen im Verlauf.`
+                : "Die automatische Löschung inaktiver Konten ist ausgeschaltet."}
             </p>
-          ))}
-      </section>
-      <h2>{mine ? "Meine Inserate" : "Verfügbare Angebote"}</h2>
-      <Grid
-        list={data.items.filter(
-          (i) => i.owner === id && (mine || i.state === "Verfügbar"),
+          </details>
         )}
-      />
-    </>
+      </div>
+    </div>
   );
 }
 function Login({ refresh }: { refresh: () => void }) {
   const { go, fail } = useApp(),
     [mode, set] = useState(
-      location.hash.includes("reset") ? "Neu" : "Anmelden",
+      location.hash.includes("reset")
+        ? "Neu"
+        : location.hash.includes("register")
+          ? "Registrieren"
+          : "Anmelden",
     ),
     [pw, change] = useState(""),
     [show, toggle] = useState(false),
@@ -1516,7 +1902,7 @@ const info: Record<string, string[]> = {
   ],
   privacy: [
     "Datenschutz",
-    "Entwurf · E-Mail und Anmeldung dienen dem Kontozugang. Profil, Inserate, Bilder und Bewertungen sind öffentlich. Anfragen, Termine und Chats sehen nur Beteiligte. Wir speichern Zustimmung, Aktivität, Meldungen, Favoriten, Benachrichtigungen und Suchaufträge für die jeweiligen Funktionen. Im Betrieb verarbeitet Supabase diese Daten. Die lokale Demo läuft separat. Du kannst eigene freie Inserate löschen. Für Kontolöschung und Auskunft fehlt noch die Kontaktstelle.",
+    "Entwurf · E-Mail und Anmeldung dienen dem Kontozugang. Profil, Inserate, Bilder und Bewertungen sind öffentlich. Anfragen, Termine und Chats sehen nur Beteiligte. Wir speichern den Zeitpunkt deiner letzten Aktivität zur Prüfung inaktiver Konten. Im Profil siehst du, ob eine automatische Löschung aktiv ist und welche Fristen gelten. Wir speichern Zustimmung, Meldungen, Favoriten, Benachrichtigungen und Suchaufträge für die jeweiligen Funktionen. Im Betrieb verarbeitet Supabase diese Daten. Die lokale Demo läuft separat. Du kannst eigene freie Inserate löschen. Für Kontolöschung und Auskunft fehlt noch die Kontaktstelle.",
   ],
   contact: [
     "Kontakt und Impressum",
@@ -1595,6 +1981,29 @@ function App() {
     };
   }, []);
   const me = data?.me;
+  // Polling and background tabs must never extend a user's lifetime.
+  const trackVisits = !!data?.inactivity?.enabled && !data.inactivity.due;
+  useEffect(() => {
+    if (!me || !trackVisits) return;
+    let last = 0;
+    const visit = () => {
+      if (document.hidden || !navigator.onLine || Date.now() - last < 3600000)
+        return;
+      last = Date.now();
+      call("visit", {}).catch(() => {
+        last = 0;
+      });
+    };
+    visit();
+    window.addEventListener("pointerdown", visit);
+    window.addEventListener("keydown", visit);
+    document.addEventListener("visibilitychange", visit);
+    return () => {
+      window.removeEventListener("pointerdown", visit);
+      window.removeEventListener("keydown", visit);
+      document.removeEventListener("visibilitychange", visit);
+    };
+  }, [me, trackVisits]);
   useEffect(() => {
     if (!sb || !me) return;
     const channel = sb
@@ -1643,7 +2052,7 @@ function App() {
       !me &&
       ["edit", "profile", "box", "saved", "alerts", "deal"].includes(page);
   const content =
-    needs || page === "login" || page === "reset" ? (
+    needs || page === "login" || page === "register" || page === "reset" ? (
       <Login refresh={refresh} />
     ) : !page ? (
       <Feed filter={f} set={set} />
@@ -1722,57 +2131,109 @@ function App() {
   return (
     <Context.Provider value={{ data, run, go, login, fail }}>
       <header>
-        <div className="wrap top">
+        <div className={"wrap top" + (!me ? " logged-out" : "")}>
           <Link to="/" className="brand">
-            <em>{icon("arrows-left-right")}</em>Tauschrausch
+            <em>{icon("repeat")}</em>Tauschrausch
           </Link>
-          {!page && (
-            <label className="search">
-              {icon("magnifying-glass")}
-              <input
-                type="search"
-                aria-label="Suche"
-                placeholder="Was suchst du?"
-                value={f.q}
-                onChange={(e) => set({ ...f, q: e.target.value })}
-              />
-            </label>
-          )}
-          <nav>
-            {["", "saved", "edit", "box", "profile"].map((to, j) => (
-              <Link
-                key={to}
-                className={
-                  (page === to ? "current " : "") + (j === 2 ? "create" : "")
+          <div className="desktop-links">
+            <Link
+              to="/"
+              onClick={(e) => {
+                if (!page) {
+                  e.preventDefault();
+                  jumpToMarket();
                 }
-                to={"/" + to}
-              >
-                {icon(
-                  ["compass", "heart", "plus", "chats-circle", "user-circle"][
-                    j
-                  ],
-                )}
-                {
-                  [
-                    "Entdecken",
-                    "Merkliste",
-                    "Einstellen",
-                    "Postfach",
-                    me ? "Profil" : "Anmelden",
-                  ][j]
-                }
-                {j === 3 && unread.length > 0 && <sup>{unread.length}</sup>}
+              }}
+            >
+              Entdecken
+            </Link>
+            <Link to="/help">So funktioniert’s</Link>
+            <Link to="/safety">Sicherheit</Link>
+          </div>
+          {!me && page !== "login" && page !== "register" && !needs && (
+            <div className="access">
+              <Link to="/register">Registrieren</Link>
+              <Link className="action" to="/login">
+                Anmelden
               </Link>
-            ))}
+            </div>
+          )}
+          <nav aria-label="Hauptnavigation" className={me ? "signed" : "guest"}>
+            {["", "saved", "edit", "box", "profile"].map((to, j) => {
+              const label = [
+                "Entdecken",
+                "Merkliste",
+                "Einstellen",
+                "Postfach",
+                me ? "Profil" : "Anmelden",
+              ][j];
+              return (
+                <Link
+                  key={to}
+                  title={label}
+                  aria-label={label}
+                  aria-current={page === to ? "page" : undefined}
+                  className={
+                    (page === to ? "current " : "") +
+                    "nav-" +
+                    (to || "home") +
+                    (j === 2 ? " create" : "")
+                  }
+                  to={"/" + to}
+                >
+                  {icon(["house", "heart", "plus", "chat-circle", "user"][j])}
+                  {j === 4 && me && <Avatar id={me} />}
+                  <span className="nav-label">{label}</span>
+                  {j === 3 && unread.length > 0 && <sup>{unread.length}</sup>}
+                </Link>
+              );
+            })}
           </nav>
-          <Link className="bell" aria-label="Hinweise" to="/alerts">
+          <Link
+            className="bell"
+            aria-label="Hinweise"
+            title="Hinweise"
+            to="/alerts"
+          >
             {icon("bell")}
             {unread.length > 0 && <sup>{unread.length}</sup>}
           </Link>
         </div>
       </header>
-      <main className="wrap">
-        {page && (
+      <main
+        className={
+          "wrap" +
+          (page === "profile" || page === "user" ? " dashboard-page" : "")
+        }
+      >
+        {me && data.inactivity?.due && (
+          <aside className="retention" role="alert">
+            <div>
+              <strong>
+                {demo ? "Probelauf · " : ""}Dein Konto ist inaktiv
+              </strong>
+              <p>
+                Reaktiviere dein Konto vor dem {date(data.inactivity.due)} Uhr,
+                damit es erhalten bleibt.{" "}
+                {demo
+                  ? "In der Demo wird nichts gelöscht."
+                  : "Danach ist die Löschung vorgesehen."}
+              </p>
+            </div>
+            <button
+              className="primary"
+              type="button"
+              onClick={() =>
+                run("reactivate", {}, () =>
+                  alert("Dein Konto ist wieder aktiv."),
+                )
+              }
+            >
+              Konto behalten
+            </button>
+          </aside>
+        )}
+        {page && page !== "profile" && (
           <button
             type="button"
             className="back"

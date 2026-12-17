@@ -49,7 +49,7 @@ test("Gast, Passwort, Anmeldung, Sitzung, Merkliste, privater Entwurf", async ({
   await page.getByLabel("Entfernen", { exact: true }).waitFor();
   await page.reload();
   await page.getByLabel("Entfernen", { exact: true }).waitFor();
-  await page.getByText("Einstellen", { exact: true }).click();
+  await page.getByRole("link", { name: "Einstellen", exact: true }).click();
   await page.getByLabel("Titel", { exact: true }).fill("Notizbuch");
   await page.getByText("Entwurf speichern").click();
   await page.getByText("Entwurf fortsetzen").click();
@@ -68,7 +68,7 @@ test("Gast, Passwort, Anmeldung, Sitzung, Merkliste, privater Entwurf", async ({
   await page.reload();
   await expect(page.getByText(/1201 Genève ·/)).toBeVisible();
   await page.getByText("Abmelden", { exact: true }).click();
-  await page.getByText("Anmelden", { exact: true }).first().waitFor();
+  await page.getByRole("link", { name: "Anmelden", exact: true }).waitFor();
   await page.getByText("Merkliste", { exact: true }).click();
   await expect(page.locator("h1")).toHaveText("Anmelden");
 });
