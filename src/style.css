@@ -172,7 +172,6 @@ sup {
     display: inline;
   }
   .nav-home,
-  .nav-box sup,
   .nav-profile:has(.avatar) i {
     display: none;
   }
@@ -428,11 +427,30 @@ article small i.ph {
   background: var(--foam);
   color: var(--ink);
 }
+@font-face {
+  font-family: "Phosphor Heart";
+  src: url("@phosphor-icons/web/fill/Phosphor-Fill.woff2") format("woff2");
+  font-display: block;
+  unicode-range: U+E2A8;
+}
 .heart {
+  position: relative;
   background: white;
-  font-size: 25px;
   padding: 0;
   box-shadow: 0 2px 10px #0a0a0a14;
+}
+.heart.on i.ph::before {
+  font-family: "Phosphor Heart", sans-serif;
+}
+.heart:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.heart i.ph {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  line-height: 1;
 }
 .on {
   color: var(--ink);
@@ -553,6 +571,107 @@ dialog {
 }
 dialog::backdrop {
   background: #0a0a0aac;
+}
+.mail,
+.guide {
+  max-width: 710px;
+  padding: clamp(18px, 3vw, 34px);
+}
+.mail h1,
+.guide h1 {
+  margin: 0 0 20px;
+}
+.mail .person {
+  gap: 14px;
+  margin: 0;
+  padding: 18px 0;
+  border-width: 1px 0 0;
+}
+.mail .person:last-child {
+  padding-bottom: 0;
+}
+.mail .person > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  font-weight: 450;
+  gap: 2px;
+}
+.mail b {
+  font-weight: 720;
+}
+.mail .person > i {
+  font-size: 18px;
+}
+.unread-dot,
+.chat-count {
+  background: var(--ink);
+  border-radius: 50%;
+  flex: none;
+}
+.unread-dot {
+  width: 9px;
+  height: 9px;
+}
+.chat-count {
+  color: white;
+  padding: 2px 7px;
+  border-radius: 15px;
+  font-size: 12px;
+}
+.guide .modes {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.guide .modes button {
+  font-size: 14px;
+  text-transform: none;
+  padding-inline: clamp(10px, 3vw, 19px);
+}
+.guide .example {
+  background: #f6f6f6;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 18px 0 24px;
+}
+.guide ol {
+  padding: 0;
+  margin: 0 0 24px;
+  list-style: none;
+  counter-reset: step;
+}
+.guide li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 46px;
+  margin-top: 22px;
+}
+.guide li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+  font-weight: 680;
+}
+.guide h2 {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  margin: 0 0 4px;
+}
+.guide li p {
+  color: #444;
+  margin: 0;
+}
+.guide .primary {
+  margin-bottom: 0;
 }
 .person {
   padding: 13px 0;

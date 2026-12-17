@@ -39,6 +39,18 @@ test("Zwei schnelle Favoriten bleiben nach dem Neuladen erhalten", async ({
   });
   const saved = page.locator("article .heart.on");
   await expect(saved).toHaveCount(2);
+  await expect(saved.first()).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(() =>
+      saved
+        .first()
+        .locator("i")
+        .evaluate((el) => getComputedStyle(el, "::before").fontFamily),
+    )
+    .toContain("Phosphor Heart");
+  await saved.first().scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: ".local/herz.png" });
   await page.reload();
   await expect(saved).toHaveCount(2);
   await saved.evaluateAll((buttons) => {
@@ -47,6 +59,30 @@ test("Zwei schnelle Favoriten bleiben nach dem Neuladen erhalten", async ({
   });
   await expect(saved).toHaveCount(0);
   await page.close();
+});
+
+test("Anleitung für Tausch und Geschenke", async ({ page }) => {
+  await page.goto(base + "/#/help");
+  await expect(
+    page.getByRole("heading", { name: "So funktioniert’s" }),
+  ).toBeVisible();
+  await expect(page.locator(".guide li")).toHaveCount(5);
+  await expect(page.locator(".guide")).toContainText("Tausch bestätigen");
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: ".local/hilfe.png", fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: "Verschenken", exact: true }).click();
+  await expect(page.locator(".guide")).toContainText("kein eigenes Inserat");
+  await expect(page.locator(".guide")).toContainText(
+    "Person auswählen und verschenken",
+  );
+  await expect(page.locator(".guide li")).toHaveCount(4);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: ".local/hilfe-mobil.png", fullPage: true });
 });
 
 test("Tausch und Schenkung", async ({ browser }) => {
@@ -84,7 +120,21 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await click(l, "Tausch anfragen");
   await click(l, "Anfrage senden");
   await expect(l.locator("h1")).toHaveText("Offen");
-  await click(e, "Postfach");
+  await expect(e.locator(".bell sup")).toHaveText("1");
+  await expect(e.locator(".nav-box sup")).toHaveCount(0);
+  await e.locator(".nav-box").click();
+  await expect(e.locator("h1")).toHaveText("Chats");
+  await expect(e.locator("main .person")).toHaveCount(0);
+  await expect(e.locator("main")).not.toContainText(
+    /Postfach|Erhalten|Gesendet/,
+  );
+  await e.getByRole("link", { name: "Postfach", exact: true }).click();
+  await expect(e.locator("h1")).toHaveText("Postfach");
+  await expect(e.locator("main")).not.toContainText(
+    /Hinweise|Gesendet|Erhalten/,
+  );
+  await expect(e.locator(".mail")).toContainText("Tauschanfrage von Lukas");
+  await e.screenshot({ path: ".local/postfach.png" });
   await click(e, "Camping-Rucksack 45 l");
   for (const t of [
     "Holzspielzeug",
@@ -133,6 +183,7 @@ test("Tausch und Schenkung", async ({ browser }) => {
   const m = await login(browser, "mia"),
     s = await login(browser, "sarah");
   await expect(m.getByRole("alert")).toContainText("Dein Konto ist inaktiv");
+  await expect(m.locator(".bell sup")).toHaveCount(0);
   await m.screenshot({ path: ".local/warnung.png" });
   await m.getByRole("button", { name: "Konto behalten" }).click();
   await expect(m.getByRole("alert")).toHaveCount(0);
@@ -142,7 +193,7 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await click(m, "Babykleider-Paket Grösse 56–68");
   await click(m, "Gratis anfragen");
   await click(m, "Anfrage senden");
-  await click(s, "Postfach");
+  await s.locator(".bell").click();
   await click(s, "Babykleider-Paket Grösse 56–68");
   await click(s, "Person auswählen und verschenken");
   await click(m, "Übergabe erfolgt");
@@ -218,8 +269,10 @@ test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
   await s.locator("textarea").fill("Wie gross?");
   await click(s, "Senden");
   await expect(s.locator("h1")).toHaveText("Rückfrage");
-  await click(l, "Postfach");
-  await click(l, "Chats");
+  await expect(l.locator(".nav-box sup")).toHaveText("1");
+  await l.getByRole("navigation").getByRole("link", { name: "Chats" }).click();
+  await expect(l.locator("h1")).toHaveText("Chats");
+  await l.screenshot({ path: ".local/chats.png" });
   await click(l, "Testartikel");
   await l.getByLabel("Nachricht", { exact: true }).fill("Zehn cm");
   await l.getByLabel("Senden", { exact: true }).click();

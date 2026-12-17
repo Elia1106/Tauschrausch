@@ -102,6 +102,7 @@ function Heart({ id }: { id: string }) {
       type="button"
       aria-label={on ? "Entfernen" : "Merken"}
       className={"heart " + (on ? "on" : "")}
+      aria-pressed={!!on}
       disabled={saving}
       aria-busy={saving}
       onClick={async () => {
@@ -119,7 +120,7 @@ function Heart({ id }: { id: string }) {
         }
       }}
     >
-      {on ? "♥" : icon("heart")}
+      {icon("heart")}
     </button>
   );
 }
@@ -716,17 +717,27 @@ function Detail({ i }: { i: Item }) {
 }
 function Manage({ i }: { i: Item }) {
   const { run, go } = useApp();
+  const [changing, setChanging] = useState(false);
   return ["Verfügbar", "Pausiert"].includes(i.state) ? (
     <div className="row">
       <Link to={"/edit/" + i.id}>Bearbeiten</Link>
       <button
         type="button"
-        onClick={() => run(i.state === "Pausiert" ? "resume" : "pause", i)}
+        disabled={changing}
+        onClick={async () => {
+          setChanging(true);
+          try {
+            await run(i.state === "Pausiert" ? "resume" : "pause", i);
+          } finally {
+            setChanging(false);
+          }
+        }}
       >
         {i.state === "Pausiert" ? "Veröffentlichen" : "Pausieren"}
       </button>
       <button
         type="button"
+        disabled={changing}
         onClick={() =>
           confirm("Inserat löschen?") &&
           run("delete", i, () => {
@@ -739,7 +750,7 @@ function Manage({ i }: { i: Item }) {
       </button>
     </div>
   ) : (
-    <Link to="/box">Zum Vorgang im Postfach</Link>
+    <Link to="/box">Zum Chat</Link>
   );
 }
 function Avatar({ id }: { id: string }) {
@@ -751,55 +762,128 @@ function Avatar({ id }: { id: string }) {
     </span>
   );
 }
-function Inbox() {
-  const { data, me, person } = useApp(),
-    [tab, set] = useState("Erhalten");
-  const list = data.deals.filter((d) =>
-    tab === "Chats"
-      ? [
-          "Match bestätigt",
-          "Übergabe ausstehend",
-          "Abgeschlossen",
-          "Storniert",
-          "Rückfrage",
-        ].includes(d.state)
-      : d.state !== "Rückfrage" && (tab === "Erhalten" ? d.b : d.a) === me,
+// A question starts a chat. Other trade events belong to the bell.
+function splitNotifications(data: Data) {
+  const questions = new Set(
+    data.deals
+      .filter((d) => d.state === "Rückfrage")
+      .map((d) => "/deal/" + d.id),
+  );
+  const unreadChats = new Map<string, number>();
+  const inbox = data.alerts.filter((alert) => {
+    if (!alert.link.startsWith("/deal/")) return false;
+    if (
+      !questions.has(alert.link) &&
+      !alert.body.startsWith("Neue Nachricht · ")
+    )
+      return true;
+    if (!alert.seen)
+      unreadChats.set(alert.link, (unreadChats.get(alert.link) ?? 0) + 1);
+    return false;
+  });
+  return { inbox, unreadChats };
+}
+
+function Chats({ unread }: { unread: Map<string, number> }) {
+  const { data, me, person } = useApp();
+  const chats = data.deals.filter((d) =>
+    [
+      "Match bestätigt",
+      "Übergabe ausstehend",
+      "Abgeschlossen",
+      "Storniert",
+      "Rückfrage",
+    ].includes(d.state),
   );
   return (
-    <section>
-      <h1>Postfach</h1>
-      <div className="row">
-        {["Erhalten", "Gesendet", "Chats"].map((t) => (
-          <button
-            type="button"
-            key={t}
-            className={tab === t ? "active" : ""}
-            onClick={() => set(t)}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      {!list.length && (
+    <section className="mail">
+      <h1>Chats</h1>
+      {!chats.length && (
         <p>
-          Hier ist es noch ruhig. <Link to="/">Angebote entdecken</Link>
+          Noch keine Chats. Öffne ein Inserat und wähle «Nachricht senden». Nach
+          einem bestätigten Tausch findest du hier auch den Chat zur Übergabe.
         </p>
       )}
-      {list.map((d) => (
-        <Link key={d.id} className="person" to={"/deal/" + d.id}>
-          <Avatar id={me === d.a ? d.b : d.a} />
-          <div>
-            {data.alerts.some((a) => !a.seen && a.link === "/deal/" + d.id) &&
-              "● "}
-            <b>{d.title}</b>
-            <small>
-              {person(me === d.a ? d.b : d.a)?.name} · {d.state} ·{" "}
-              {date(d.changed)}
-            </small>
-          </div>
-          {icon("caret-right")}
-        </Link>
-      ))}
+      {chats.map((d) => {
+        const other = me === d.a ? d.b : d.a;
+        const link = "/deal/" + d.id;
+        const count = unread.get(link);
+        return (
+          <Link key={d.id} className="person" to={link}>
+            <Avatar id={other} />
+            <div>
+              <b>{person(other)?.name}</b>
+              <span>{d.title}</span>
+              <small>
+                {d.state} · {date(d.changed)}
+              </small>
+            </div>
+            {!!count && (
+              <strong className="chat-count" title={count + " ungelesen"}>
+                {count}
+              </strong>
+            )}
+            {icon("caret-right")}
+          </Link>
+        );
+      })}
+    </section>
+  );
+}
+
+function Inbox({ alerts }: { alerts: Data["alerts"] }) {
+  const { data, me, person, run } = useApp();
+  const trades = new Map(data.deals.map((d) => ["/deal/" + d.id, d]));
+  return (
+    <section className="mail">
+      <h1>Postfach</h1>
+      {!alerts.length && (
+        <p>
+          Noch keine Anfragen. Wenn jemand deinen Artikel möchte oder dir einen
+          Tausch vorschlägt, erscheint die Anfrage hier.
+        </p>
+      )}
+      {alerts.map((alert) => {
+        const deal = trades.get(alert.link);
+        const other = deal && (me === deal.a ? deal.b : deal.a);
+        const sender = other && person(other)?.name;
+        const event =
+          deal && alert.body.endsWith(" · " + deal.title)
+            ? alert.body.slice(0, -deal.title.length - 3)
+            : "";
+        const description = event
+          ? (event === "Vorschlag" ? "Tauschvorschlag" : event) +
+            (sender ? " · " + sender : "")
+          : deal && alert.body.endsWith(" interessiert sich für " + deal.title)
+            ? (deal.gift ? "Gratisanfrage" : "Tauschanfrage") +
+              " von " +
+              (sender || "einem Mitglied")
+            : alert.body;
+        return (
+          <Link
+            className="person"
+            key={alert.id}
+            to={alert.link}
+            onClick={() => {
+              if (!alert.seen && !deal) run("seen", { link: alert.link });
+            }}
+          >
+            {other ? (
+              <Avatar id={other} />
+            ) : (
+              <span className="avatar">{icon("bell")}</span>
+            )}
+            <div>
+              {deal && <b>{deal.title}</b>}
+              <span>{description}</span>
+            </div>
+            {!alert.seen && (
+              <span className="unread-dot" role="img" aria-label="Ungelesen" />
+            )}
+            {icon("caret-right")}
+          </Link>
+        );
+      })}
     </section>
   );
 }
@@ -1340,7 +1424,9 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
     gifts = done.filter((x) => x.gift && x.b === me).length,
     exchanged = swaps.reduce((n, d) => n + 1 + d.bundle.length, 0),
     pending = data.deals.filter((x) =>
-      ["Offen", "Vorschlag", "Änderung"].includes(x.state),
+      x.a === me
+        ? x.state === "Vorschlag"
+        : ["Offen", "Änderung"].includes(x.state),
     ),
     next = data.deals
       .filter((x) =>
@@ -1368,13 +1454,13 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             >
               {icon("plus")}
             </Link>
-            <Link to="/box" title="Zum Postfach" aria-label="Zum Postfach">
+            <Link to="/box" title="Chats" aria-label="Chats">
               {icon("chat-circle")}
             </Link>
             <Link to="/saved" title="Zur Merkliste" aria-label="Zur Merkliste">
               {icon("heart")}
             </Link>
-            <Link to="/alerts" title="Alle Hinweise" aria-label="Alle Hinweise">
+            <Link to="/alerts" title="Postfach" aria-label="Postfach">
               {icon("bell")}
             </Link>
           </>
@@ -1576,7 +1662,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
                   "storefront",
                   owned.filter((x) => x.state === "Verfügbar").length,
                 ],
-                ["Anfragen", "chat-circle", pending.length],
+                ["Anfragen", "bell", pending.length],
                 [
                   "Auf der Merkliste",
                   "heart",
@@ -1585,7 +1671,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
               ].map(([label, symbol, value], i) => (
                 <Link
                   key={label}
-                  to={["/profile", "/box", "/saved"][i]}
+                  to={["/profile", "/alerts", "/saved"][i]}
                   onClick={
                     i === 0
                       ? (e) => {
@@ -1606,6 +1692,33 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
                 </Link>
               ))}
             </div>
+            {data.alerts.some((x) => x.link.startsWith("/item/")) && (
+              <div className="dash-card">
+                <h2>Treffer deiner Suchaufträge</h2>
+                {data.alerts
+                  .filter((x) => x.link.startsWith("/item/"))
+                  .map((x) => (
+                    <Link
+                      className="person"
+                      to={x.link}
+                      key={x.id}
+                      onClick={() => {
+                        if (!x.seen) run("seen", { link: x.link });
+                      }}
+                    >
+                      {!x.seen && (
+                        <span
+                          role="img"
+                          aria-label="Ungelesen"
+                          className="unread-dot"
+                        />
+                      )}
+                      {x.body}
+                      {icon("caret-right")}
+                    </Link>
+                  ))}
+              </div>
+            )}
             {data.prefs.some((x) => x.kind === "search") && (
               <div className="dash-card">
                 <h2>Suchaufträge</h2>
@@ -1698,7 +1811,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             <summary>Inaktivität und Kontolöschung</summary>
             <p>
               {data.inactivity?.enabled
-                ? `Nach ${data.inactivity.days} Tagen ohne Aktivität erhältst du hier und unter Hinweise eine Vorwarnung. Du hast dann ${data.inactivity.grace} Tage Zeit, dein Konto über „Konto behalten“ oder eine erneute Anmeldung zu reaktivieren. Offene Vereinbarungen und ungeklärte Meldungen schützen dein Konto. Bei der Löschung werden dein Zugang, deine Bilder und persönlichen Angaben entfernt. Abgeschlossene Geschäfte bleiben ohne deinen Namen im Verlauf.`
+                ? `Nach ${data.inactivity.days} Tagen ohne Aktivität erhältst du beim Öffnen der App eine Vorwarnung. Du hast dann ${data.inactivity.grace} Tage Zeit, dein Konto über „Konto behalten“ oder eine erneute Anmeldung zu reaktivieren. Offene Vereinbarungen und ungeklärte Meldungen schützen dein Konto. Bei der Löschung werden dein Zugang, deine Bilder und persönlichen Angaben entfernt. Abgeschlossene Geschäfte bleiben ohne deinen Namen im Verlauf.`
                 : "Die automatische Löschung inaktiver Konten ist ausgeschaltet."}
             </p>
           </details>
@@ -1899,14 +2012,84 @@ function Login({ refresh }: { refresh: () => void }) {
     </section>
   );
 }
-const info: Record<string, string[]> = {
-  help: [
-    "So funktioniert’s",
-    "Vom Tauschrausch gepackt.",
-    "1. Entdecken · Durchstöbere die Angebote.",
-    "2. Anfragen · Die andere Person wählt aus deinen Artikeln.",
-    "3. Tauschen oder schenken · Bestätige das Paket und plane die Übergabe. Für Geschenke brauchst du keine eigenen Angebote.",
+const swapSteps = [
+  [
+    "Eigene Artikel einstellen",
+    "Melde dich an und tippe auf «Einstellen». Veröffentliche mindestens einen verfügbaren Artikel zum Tauschen. Gratisangebote zählen dafür nicht.",
   ],
+  [
+    "Anfrage senden",
+    "Öffne das Inserat, das dich interessiert. Wähle «Tausch anfragen» und dann «Anfrage senden». Für eine Frage vorab reicht «Nachricht senden».",
+  ],
+  [
+    "Die andere Person wählt aus",
+    "Sie öffnet deine Anfrage über die Glocke und wählt einen oder mehrere deiner Artikel aus. Mit «Verbindlichen Vorschlag senden» sagt sie diesem Paket zu.",
+  ],
+  [
+    "Vorschlag prüfen",
+    "Tippe auf die Glocke und öffne den Vorschlag. Prüfe, was du gibst und bekommst. Du kannst eine Änderung erbitten oder ablehnen. Erst mit «Tausch bestätigen» sind alle Artikel für euch reserviert.",
+  ],
+  [
+    "Übergabe vereinbaren",
+    "Öffne den Chat über die Sprechblase. Vereinbart Ort und Zeit. Sobald ihr die Artikel ausgetauscht habt, tippt ihr beide auf «Übergabe erfolgt». Danach könnt ihr euch bewerten.",
+  ],
+];
+const giftSteps = [
+  [
+    "Etwas verschenken",
+    "Tippe auf «Einstellen» und wähle «Gratis». So ist klar, dass du nichts dafür haben möchtest.",
+  ],
+  [
+    "Ein Geschenk anfragen",
+    "Melde dich an und öffne ein Gratisangebot. Wähle «Gratis anfragen» und dann «Anfrage senden». Du brauchst kein eigenes Inserat. Mit deiner Anfrage sagst du verbindlich zu, das Geschenk zu übernehmen, falls du ausgewählt wirst.",
+  ],
+  [
+    "Eine Person auswählen",
+    "Wer den Artikel verschenkt, öffnet die Anfragen über die Glocke und tippt bei der gewünschten Person auf «Person auswählen und verschenken». Bis zur Auswahl kannst du deine Anfrage zurückziehen.",
+  ],
+  [
+    "Übergabe vereinbaren",
+    "Öffnet den Chat über die Sprechblase und macht einen Treffpunkt aus. Sobald das Geschenk übergeben ist, bestätigt ihr beide mit «Übergabe erfolgt».",
+  ],
+];
+function Guide() {
+  const [gift, setGift] = useState(false);
+  return (
+    <section className="guide">
+      <h1>So funktioniert’s</h1>
+      <fieldset className="modes" aria-label="Ablauf wählen">
+        {["Tauschen", "Verschenken"].map((label, index) => (
+          <button
+            type="button"
+            key={label}
+            aria-pressed={gift === (index === 1)}
+            onClick={() => setGift(index === 1)}
+          >
+            {label}
+          </button>
+        ))}
+      </fieldset>
+      <p className="example">
+        {gift
+          ? "Du verschenkst eine Lampe. Wenn mehrere Personen sie möchten, entscheidest du, wer sie bekommt."
+          : "Du möchtest Leas Rucksack. Lea sucht sich dafür zwei deiner Bücher aus. Du entscheidest, ob du beide Bücher für den Rucksack geben möchtest."}
+      </p>
+      <ol>
+        {(gift ? giftSteps : swapSteps).map(([title, body]) => (
+          <li key={title}>
+            <h2>{title}</h2>
+            <p>{body}</p>
+          </li>
+        ))}
+      </ol>
+      <Link to="/" className="primary">
+        Angebote entdecken
+      </Link>
+    </section>
+  );
+}
+const info: Record<string, string[]> = {
+  help: ["So funktioniert’s"],
   safety: [
     "Sicherheit",
     "Triff dich an einem öffentlichen Ort. Prüfe den Artikel vor der Übergabe. Teile keine Passwörter oder Zahlungsdaten. Melde Probleme direkt im Vorgang.",
@@ -2116,6 +2299,8 @@ function App() {
         </button>
       </section>
     );
+  const { inbox, unreadChats } = splitNotifications(data);
+  const mailCount = inbox.filter((x) => !x.seen).length;
   const i = data.items.find((x) => x.id === id),
     d = data.deals.find((x) => x.id === id),
     needs =
@@ -2142,7 +2327,7 @@ function App() {
         }
       />
     ) : page === "box" ? (
-      <Inbox />
+      <Chats unread={unreadChats} />
     ) : page === "deal" && d ? (
       <Trade d={d} />
     ) : page === "saved" ? (
@@ -2165,24 +2350,9 @@ function App() {
           ))}
       </>
     ) : page === "alerts" ? (
-      <section>
-        <h1>Hinweise</h1>
-        <button type="button" onClick={() => run("seen")}>
-          Als gelesen markieren
-        </button>
-        {!data.alerts.length && <p>Du bist auf dem neuesten Stand.</p>}
-        {data.alerts.map((x) => (
-          <Link
-            className="person"
-            key={x.id}
-            onClick={() => run("seen", { link: x.link })}
-            to={x.link}
-          >
-            {!x.seen && "● "}
-            {x.body}
-          </Link>
-        ))}
-      </section>
+      <Inbox alerts={inbox} />
+    ) : page === "help" ? (
+      <Guide />
     ) : info[page] ? (
       <section>
         <h1>{info[page][0]}</h1>
@@ -2236,7 +2406,7 @@ function App() {
                 "Entdecken",
                 "Merkliste",
                 "Einstellen",
-                "Postfach",
+                "Chats",
                 me ? "Profil" : "Anmelden",
               ][j];
               return (
@@ -2256,19 +2426,22 @@ function App() {
                   {icon(["house", "heart", "plus", "chat-circle", "user"][j])}
                   {j === 4 && me && <Avatar id={me} />}
                   <span className="nav-label">{label}</span>
-                  {j === 3 && unread.length > 0 && <sup>{unread.length}</sup>}
+                  {j === 3 && unreadChats.size > 0 && (
+                    <sup>{unreadChats.size}</sup>
+                  )}
                 </Link>
               );
             })}
           </nav>
           <Link
             className="bell"
-            aria-label="Hinweise"
-            title="Hinweise"
+            aria-label="Postfach"
+            title="Postfach"
+            aria-current={page === "alerts" ? "page" : undefined}
             to="/alerts"
           >
             {icon("bell")}
-            {unread.length > 0 && <sup>{unread.length}</sup>}
+            {mailCount > 0 && <sup>{mailCount}</sup>}
           </Link>
         </div>
       </header>
