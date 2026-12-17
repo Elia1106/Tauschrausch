@@ -1,0 +1,1 @@
+-- Isolated demo data lives in demo/database.mjs only.
