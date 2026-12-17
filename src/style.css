@@ -994,8 +994,10 @@ footer.wrap {
 .trade .log {
   scrollbar-width: thin;
 }
-body:has(.compose input:focus) nav {
-  display: none;
+@media (max-width: 880px) {
+  body:has(.compose input:focus) nav {
+    display: none;
+  }
 }
 .compose input {
   scroll-margin-bottom: 100px;

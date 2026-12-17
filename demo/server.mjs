@@ -2,6 +2,7 @@ import { createServer } from "vite";
 import { randomBytes, scryptSync } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { setup, names } from "./database.mjs";
+import { DemoSessions, sessionSeconds } from "./sessions.mjs";
 const { db, users, act, add } = await setup();
 // Isolated warning for the optional presentation. No scheduler, no real accounts.
 if (process.argv.includes("--inactivity")) {
@@ -13,8 +14,9 @@ if (process.argv.includes("--inactivity")) {
     "update market.retention set inactive_days=50,grace_days=10,project_ref=repeat('x',20),approved_at=now(); select market.process_inactivity();",
   );
 }
-const sessions = new Map(),
+const sessions = new DemoSessions(),
   accounts = new Map();
+setInterval(() => sessions.prune(), 60_000).unref();
 const port = Number(process.env.DEMO_PORT || 5174);
 const random = () => randomBytes(18).toString("hex");
 const pass = "Tr9" + random().slice(0, 12);
@@ -65,6 +67,10 @@ async function api(req, res) {
     let uid = sessions.get(sid);
     if (op === "logout") {
       sessions.delete(sid);
+      res.setHeader(
+        "Set-Cookie",
+        `tr${port}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`,
+      );
       uid = null;
     }
     if (op === "login" || op === "signup") {
@@ -87,6 +93,7 @@ async function api(req, res) {
         throw Error("Anmeldung prüfen");
       uid = row[0];
       const token = random();
+      sessions.delete(sid);
       sessions.set(token, uid);
       res.setHeader(
         "Set-Cookie",
@@ -94,7 +101,8 @@ async function api(req, res) {
           port +
           "=" +
           token +
-          "; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400",
+          "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" +
+          sessionSeconds,
       );
     }
     if (
@@ -127,12 +135,15 @@ async function api(req, res) {
     const paths = [
       ...(data.items || []).flatMap((i) => i.pics),
       ...(data.people || []).map((i) => i.avatar),
+      ...(data.prefs || [])
+        .filter((i) => i.kind === "draft")
+        .flatMap((i) => i.val.pics || []),
     ];
     data.media = Object.fromEntries(
       (
         await db.query(
-          "select name,data from storage.objects where name=any($1::text[]) or split_part(name,'/',1)=$2",
-          [paths, uid || ""],
+          "select name,data from storage.objects where name=any($1::text[])",
+          [paths],
         )
       ).rows.map((r) => [r.name, r.data]),
     );

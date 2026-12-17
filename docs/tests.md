@@ -34,3 +34,12 @@ Im Dashboard wurden die Site URL auf die Railway-Origin, die Redirects auf diese
 Alle sechs Tests mit `npm.cmd test` und alle fünf Browserfälle mit `npm.cmd run e2e` bestanden. tests/retention.test.mjs prüft die Fristfreigabe, einen reinen Probelauf, eine einmalige Warnung, Reaktivierung, eine spätere Anmeldung, Schutz bis zum Abschluss und offene Meldungen zu Profil, Artikel und Tausch. Der Abschluss läuft in einer flüchtigen Testdatenbank. Die Aufrufe von Storage und Auth sind im Test durch lokale Funktionen ersetzt. Playwright prüft zusätzlich den Bildwechsel im Hero, den Wechsel zwischen «Tauschen» und «Verschenken» und den Sprung zur Suche, die Grösse der Kennzeichnungen, die Profilübersicht, die Warnung bei Mia und die Reaktivierung nach einem Reload.
 
 In Supabase wurde der geschützte Dienst mit einem ungültigen Auftrag ohne Konto-ID aufgerufen. Der Dienst lehnte ihn ab. Die Fristen wurden nach Freigabe eingetragen und der tägliche Auftrag ist aktiv. Bei der Prüfung gab es keine fälligen Konten, Warnungen oder Löschaufträge. Der Prüflauf in einer zurückgerollten Transaktion hatte keine Änderungen. Eine echte Auth-Löschung und eine Zustellung ausserhalb der App wurden nicht getestet.
+
+## Nachprüfung des Code-Reviews am 17.12.2026
+
+- Acht Node-Tests und sechs Playwright-Fälle bestanden. Der Build mit beiden öffentlichen Einstellungen und die Lint-Prüfung auf Fehler waren erfolgreich.
+- Der Sitzungstest prüft den Grenzwert von 24 Stunden mit einer kontrollierten Uhr, die Bereinigung und das Abmelden.
+- Der Datenbanktest prüft den Gastzugriff auf Anbieter und Profilbilder, das eigene Profil, den Wechsel der Identität, kompakte Favoritenantworten und zwei Seiten mit 60 Inseraten sowie 56 Nachrichten. Die Inaktivitätstests bleiben aktiv.
+- Der Browser klickt zwei Herzen ohne Wartezeit, lädt die Seite neu und prüft beide Einträge. Im Desktop-Chat bleibt die Navigation nach Fokus des Nachrichtenfelds sichtbar.
+- Im Zürcher Projekt lieferte der Gastaufruf nur Anbieter sichtbarer Inserate mit erlaubten Feldern und keine Nachrichten. Der direkte Zugriff auf die privaten Hilfsfunktionen war für Gäste gesperrt. Die konfigurierten Fristen blieben bei 180 und 30 Tagen.
+- Der lokal gebaute Client und die bestehende Railway-Seite zeigten als Gast das verfügbare Inserat. Railway lieferte weiterhin den älteren Frontend-Build. Es gab keinen Lasttest mit parallelen PostgreSQL-Verbindungen und keinen Schreibtest mit echten Konten.

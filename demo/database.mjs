@@ -68,6 +68,13 @@ export async function setup() {
       "utf8",
     ).split("-- Hosted services")[0],
   );
+  await db.exec(
+    readFileSync(
+      dir +
+        readdirSync(dir).find((n) => n.endsWith("_scoped_market_reads.sql")),
+      "utf8",
+    ),
+  );
   const add = async (name) =>
     (
       await db.query(

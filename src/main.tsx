@@ -1,5 +1,6 @@
 import {
   useEffectEvent,
+  useCallback,
   useState,
   useEffect,
   createContext,
@@ -43,6 +44,7 @@ const Context = createContext(
     fail: (s: string) => void;
     go: (s: string) => void;
     login: () => void;
+    expandFeed: () => void;
   },
 );
 function useApp() {
@@ -93,17 +95,29 @@ function options(list: string[]) {
 }
 function Heart({ id }: { id: string }) {
   const { me, pref, login, run } = useApp(),
+    [saving, save] = useState(false),
     on = pref("heart", id);
   return (
     <button
       type="button"
       aria-label={on ? "Entfernen" : "Merken"}
       className={"heart " + (on ? "on" : "")}
-      onClick={() =>
-        me
-          ? run("pref", { kind: "heart", key: id, val: on ? undefined : true })
-          : login()
-      }
+      disabled={saving}
+      aria-busy={saving}
+      onClick={async () => {
+        if (!me) return login();
+        save(true);
+        try {
+          await run("pref", {
+            kind: "heart",
+            _compact: true,
+            key: id,
+            val: on ? undefined : true,
+          });
+        } finally {
+          save(false);
+        }
+      }}
     >
       {on ? "♥" : icon("heart")}
     </button>
@@ -292,7 +306,7 @@ function Hero({ browse }: { browse: (gift: boolean) => void }) {
   );
 }
 function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
-  const { data, me, person, run, login } = useApp(),
+  const { data, me, person, run, login, expandFeed } = useApp(),
     [open, toggle] = useState(false),
     [sort, order] = useState("Neueste"),
     [limit, more] = useState(Number(sessionStorage.limit) || 12);
@@ -420,7 +434,10 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
             <select
               aria-label="Sortierung"
               value={sort}
-              onChange={(e) => order(e.target.value)}
+              onChange={(e) => {
+                order(e.target.value);
+                expandFeed();
+              }}
             >
               {options([
                 "Neueste",
@@ -488,12 +505,13 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
           Keine Treffer. Erweitere den Umkreis oder entferne einen Filter.
         </h3>
       )}
-      {limit < list.length && (
+      {(limit < list.length || data.more) && (
         <button
           type="button"
           className="primary"
           onClick={() => {
             sessionStorage.limit = limit + 12;
+            if (limit + 12 > list.length && data.more) expandFeed();
             more(limit + 12);
           }}
         >
@@ -1899,7 +1917,7 @@ const info: Record<string, string[]> = {
   ],
   privacy: [
     "Datenschutz",
-    "Entwurf · E-Mail und Anmeldung dienen dem Kontozugang. Profil, Inserate, Bilder und Bewertungen sind öffentlich. Anfragen, Termine und Chats sehen nur Beteiligte. Wir speichern den Zeitpunkt deiner letzten Aktivität zur Prüfung inaktiver Konten. Im Profil siehst du, ob eine automatische Löschung aktiv ist und welche Fristen gelten. Wir speichern Zustimmung, Meldungen, Favoriten, Benachrichtigungen und Suchaufträge für die jeweiligen Funktionen. Im Betrieb verarbeitet Supabase diese Daten. Die lokale Demo läuft separat. Du kannst eigene freie Inserate löschen. Für Kontolöschung und Auskunft fehlt noch die Kontaktstelle.",
+    "Entwurf · E-Mail und Anmeldung dienen dem Kontozugang. Inserate mit Ortsangabe, Bilder und Bewertungen sind öffentlich. Gäste sehen bei verfügbaren Inseraten den Namen, das Profilbild und die Anzahl Abschlüsse. Profilort, Biografie und Interessen sind nur für angemeldete Mitglieder sichtbar. Anfragen, Termine und Chats sehen nur Beteiligte. Wir speichern den Zeitpunkt deiner letzten Aktivität zur Prüfung inaktiver Konten. Im Profil siehst du, ob eine automatische Löschung aktiv ist und welche Fristen gelten. Wir speichern Zustimmung, Meldungen, Favoriten, Benachrichtigungen und Suchaufträge für die jeweiligen Funktionen. Im Betrieb verarbeitet Supabase diese Daten. Die lokale Demo läuft separat. Du kannst eigene freie Inserate löschen. Für Kontolöschung und Auskunft fehlt noch die Kontaktstelle.",
   ],
   contact: [
     "Kontakt und Impressum",
@@ -1914,44 +1932,91 @@ function App() {
   const go = useNavigate(),
     { pathname: path } = useLocation(),
     [, page, id, back] = path.split("/"),
-    busy = useRef(false),
+    [expanded, expand] = useState(Number(sessionStorage.limit) > 48),
+    queue = useRef(Promise.resolve()),
+    pending = useRef(new Map<string, Promise<void>>()),
+    resync = useRef(false),
     seq = useRef(0);
+  const thread =
+    page === "deal" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+      ? id
+      : "";
+  const complete = !!page || expanded || Object.values(f).some(Boolean);
   const login = () => {
     sessionStorage.next = path;
     go("/login");
   };
-  async function refresh() {
+  const refresh = useCallback(async () => {
+    if (pending.current.size) {
+      resync.current = true;
+      return;
+    }
     const n = ++seq.current;
     try {
-      const d = await call();
+      const d = await call("read", {}, thread, complete);
       if (n === seq.current) update(d);
     } catch (e) {
-      fail(String(e));
+      if (n === seq.current) fail(String(e));
     }
-  }
-  const run: Run = async (op, p = {}, after) => {
-    if (busy.current) return;
-    busy.current = true;
-    fail("");
+  }, [thread, complete]);
+  const run: Run = (op, p = {}, after) => {
+    const actor = data?.me;
+    const key = JSON.stringify([actor, op, p]);
+    const previous = pending.current.get(key);
+    if (previous) return previous;
+    if (!pending.current.size) fail("");
     seq.current++;
-    try {
-      if (op === "logout") {
-        if (demo) await local("logout", {});
-        else await sb?.auth.signOut();
-        update(undefined);
-        op = "read";
+    const task = queue.current.then(async () => {
+      try {
+        if (op === "logout") {
+          if (demo) await local("logout", {});
+          else await sb?.auth.signOut();
+          update(undefined);
+        }
+        const d =
+          op === "logout"
+            ? await call()
+            : await call(op, { ...p, _actor: actor }, thread, complete);
+        if (d.heart) {
+          update((current) =>
+            current && current.me === d.me
+              ? {
+                  ...current,
+                  inactivity: d.inactivity,
+                  prefs: [
+                    ...current.prefs.filter(
+                      (x) => x.kind !== "heart" || x.key !== d.heart,
+                    ),
+                    ...d.prefs,
+                  ],
+                }
+              : current,
+          );
+        } else {
+          update(d);
+          after?.(d);
+        }
+      } catch (e) {
+        fail(String(e));
+        resync.current = true;
+      } finally {
+        pending.current.delete(key);
+        if (!pending.current.size && resync.current) {
+          resync.current = false;
+          retry.current();
+        }
       }
-      const d = await call(op, p);
-      seq.current++;
-      update(d);
-      after?.(d);
-    } catch (e) {
-      fail(String(e));
-      refresh();
-    } finally {
-      busy.current = false;
-    }
+    });
+    pending.current.set(key, task);
+    queue.current = task;
+    return task;
   };
+  // Use the current route after a write finishes, even if the user navigated.
+  const retry = useRef(refresh);
+  useEffect(() => {
+    retry.current = refresh;
+    refresh();
+  }, [refresh]);
   const sync = useEffectEvent(refresh),
     navigate = useEffectEvent((path: string) => go(path)),
     read = useEffectEvent(() => {
@@ -1959,21 +2024,27 @@ function App() {
         run("seen", { link: path });
     });
   useEffect(() => {
-    sync();
-    const t = setInterval(
-      () => {
-        off(!navigator.onLine);
-        if (!busy.current && navigator.onLine && !document.hidden) sync();
-      },
-      demo ? 1400 : 15000,
-    );
+    const check = () => {
+      off(!navigator.onLine);
+      if (navigator.onLine && !document.hidden) sync();
+    };
+    const t = setInterval(check, demo ? 1400 : 60000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
     const sub = sb?.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") navigate("/reset");
-      if (event === "SIGNED_OUT") update(undefined);
-      setTimeout(sync, 0);
+      if (event === "SIGNED_OUT") {
+        seq.current++;
+        update(undefined);
+      }
+      if (event !== "INITIAL_SESSION") setTimeout(sync, 0);
     });
     return () => {
       clearInterval(t);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
       sub?.data.subscription.unsubscribe();
     };
   }, []);
@@ -1987,7 +2058,7 @@ function App() {
       if (document.hidden || !navigator.onLine || Date.now() - last < 3600000)
         return;
       last = Date.now();
-      call("visit", {}).catch(() => {
+      call("visit", { _compact: true, _actor: me }).catch(() => {
         last = 0;
       });
     };
@@ -2013,7 +2084,9 @@ function App() {
           table: "alerts",
           filter: "recipient=eq." + me,
         },
-        () => sync(),
+        () => {
+          if (!document.hidden && navigator.onLine) sync();
+        },
       )
       .subscribe();
     return () => {
@@ -2126,7 +2199,9 @@ function App() {
       </p>
     );
   return (
-    <Context.Provider value={{ data, run, go, login, fail }}>
+    <Context.Provider
+      value={{ data, run, go, login, fail, expandFeed: () => expand(true) }}
+    >
       <header>
         <div className={"wrap top" + (!me ? " logged-out" : "")}>
           <Link to="/" className="brand">

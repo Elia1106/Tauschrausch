@@ -27,6 +27,28 @@ async function snap(p, name) {
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
 }
+test("Zwei schnelle Favoriten bleiben nach dem Neuladen erhalten", async ({
+  browser,
+}) => {
+  const page = await login(browser, "sarah");
+  const hearts = page.locator("article .heart");
+  await expect(hearts.nth(1)).toBeVisible();
+  await hearts.evaluateAll((buttons) => {
+    buttons[0].click();
+    buttons[1].click();
+  });
+  const saved = page.locator("article .heart.on");
+  await expect(saved).toHaveCount(2);
+  await page.reload();
+  await expect(saved).toHaveCount(2);
+  await saved.evaluateAll((buttons) => {
+    buttons[0].click();
+    buttons[1].click();
+  });
+  await expect(saved).toHaveCount(0);
+  await page.close();
+});
+
 test("Tausch und Schenkung", async ({ browser }) => {
   mkdirSync("docs/screenshots", { recursive: true });
   const l = await login(browser, "lukas"),
@@ -99,6 +121,8 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await l.getByText("Termin bestätigt").waitFor();
   await snap(l, "05-match-chat");
   await l.setViewportSize({ width: 1440, height: 900 });
+  await l.locator(".compose input").focus();
+  await expect(l.locator("nav")).toBeVisible();
   await snap(l, "11-chat-desktop");
   await l.setViewportSize({ width: 390, height: 844 });
   await click(l, "Übergabe erfolgt");

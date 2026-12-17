@@ -1,20 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 export const demo = import.meta.env.MODE === "demo";
-// Public browser configuration for the school deployment only.
-// Keep local tests and other deployments isolated from real accounts.
-const configuredUrl = import.meta.env.VITE_SUPABASE_URL;
-const configuredKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const useZurich =
-  import.meta.env.PROD &&
-  window.location.origin === "https://tauschrausch-production.up.railway.app" &&
-  !configuredUrl &&
-  !configuredKey;
-const url = useZurich
-  ? "https://nufndpkelbpgeofqpmiy.supabase.co"
-  : configuredUrl;
-const key = useZurich
-  ? "sb_publishable_kfhuQdHioc8smIRjDG1pGA_xvMzTEwr"
-  : configuredKey;
+const url = import.meta.env.VITE_SUPABASE_URL?.trim();
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 export const sb = !demo && url && key ? createClient(url, key) : null;
 export type Item = {
   id: string;
@@ -34,9 +21,9 @@ export type Item = {
 export type Person = {
   id: string;
   name: string;
-  town: string;
-  bio: string;
-  interests: string;
+  town?: string;
+  bio?: string;
+  interests?: string;
   total: number;
   avatar: string;
 };
@@ -63,6 +50,9 @@ export type Filter = {
   quality: string;
 };
 export type Data = {
+  more?: boolean;
+  fullPreferences?: boolean;
+  heart?: string;
   inactivity?: {
     enabled: boolean;
     due: string | null;
@@ -119,7 +109,7 @@ export async function local(op: string, p: object) {
   return value;
 }
 const cache = new Map<string, { url: string; expires: number }>();
-export async function call(op = "read", p: object = {}): Promise<Data> {
+async function fetchPage(op: string, p: object): Promise<Data> {
   let data: Data;
   if (demo) data = await local(op, p);
   else if (sb) {
@@ -132,6 +122,67 @@ export async function call(op = "read", p: object = {}): Promise<Data> {
       );
     data = response.data;
     data.media = {};
+  } else
+    throw Error(
+      "Supabase ist nicht konfiguriert. VITE_SUPABASE_URL und VITE_SUPABASE_PUBLISHABLE_KEY vor dem Build setzen oder lokal npm run demo starten.",
+    );
+  for (const key of [
+    "items",
+    "people",
+    "deals",
+    "messages",
+    "reviews",
+    "alerts",
+    "prefs",
+  ] as const)
+    data[key] ??= [];
+  return data;
+}
+
+function unique<T>(rows: T[], key: (row: T) => string | number) {
+  return [...new Map(rows.map((row) => [key(row), row])).values()];
+}
+
+export async function call(
+  op = "read",
+  p: object = {},
+  thread = "",
+  complete = true,
+): Promise<Data> {
+  const data = await fetchPage(op, { ...p, _thread: thread });
+  // Mutate only once. Older messages arrive newest page first.
+  if (data.more && (complete || data.fullPreferences)) {
+    for (let offset = 48; data.more; offset += 48) {
+      const page = await fetchPage("read", {
+        _thread: thread,
+        _offset: offset,
+        _actor: data.me,
+      });
+      if (page.me !== data.me) throw Error("Anmeldung geändert.");
+      for (const group of [
+        "items",
+        "people",
+        "deals",
+        "messages",
+        "reviews",
+        "alerts",
+        "prefs",
+      ] as const)
+        (data[group] as unknown[]).push(...page[group]);
+      Object.assign(data.media, page.media);
+      data.more = page.more;
+    }
+    data.items = unique(data.items, (x) => x.id);
+    data.people = unique(data.people, (x) => x.id);
+    data.deals = unique(data.deals, (x) => x.id);
+    data.messages = unique(data.messages, (x) => x.id).sort(
+      (a, b) => a.id - b.id,
+    );
+    data.reviews = unique(data.reviews, (x) => x.key);
+    data.alerts = unique(data.alerts, (x) => x.id);
+    data.prefs = unique(data.prefs, (x) => x.kind + ":" + x.key);
+  }
+  if (sb) {
     const paths = new Set(
       [
         ...(data.items || []).flatMap((i) => i.pics),
@@ -144,27 +195,16 @@ export async function call(op = "read", p: object = {}): Promise<Data> {
     const missing = [...paths].filter(
       (x) => (cache.get(x)?.expires || 0) < Date.now(),
     );
-    if (missing.length) {
+    for (let i = 0; i < missing.length; i += 100) {
       const res = await sb.storage
         .from("photos")
-        .createSignedUrls(missing, 120);
+        .createSignedUrls(missing.slice(i, i + 100), 180);
       for (const x of res.data || [])
         if (x.path && x.signedUrl)
-          cache.set(x.path, { url: x.signedUrl, expires: Date.now() + 90000 });
+          cache.set(x.path, { url: x.signedUrl, expires: Date.now() + 105000 });
     }
     for (const path of paths) data.media[path] = cache.get(path)?.url || "";
-  } else
-    throw Error("Supabase fehlt. Für die lokale Demo npm run demo starten.");
-  for (const k of [
-    "items",
-    "people",
-    "deals",
-    "messages",
-    "reviews",
-    "alerts",
-    "prefs",
-  ] as const)
-    data[k] ??= [];
+  }
   return data;
 }
 export async function remove(path: string) {
