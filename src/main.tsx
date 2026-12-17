@@ -33,6 +33,7 @@ import "@phosphor-icons/web/regular";
 import { Town, distance } from "./Town";
 import "./style.css";
 import "./brand.css";
+import { MemberProfile } from "./MemberProfile";
 const qualities = ["Neu", "Wie neu", "Gut", "Gebraucht", "Reparaturbedürftig"];
 const clear = { q: "", cat: "", mode: "", town: "", radius: "", quality: "" };
 const zone = "Europe/Zurich";
@@ -66,6 +67,8 @@ function useApp() {
   };
 }
 function icon(name: string) {
+  if (name === "heart")
+    return <i aria-hidden="true" className="ph basic-heart" />;
   return <i aria-hidden="true" className={"ph ph-" + name} />;
 }
 function Photo({
@@ -756,7 +759,7 @@ function Manage({ i }: { i: Item }) {
       </button>
     </div>
   ) : (
-    <Link to="/box">Zum Chat</Link>
+    <Link to="/chats">Zum Chat</Link>
   );
 }
 function Avatar({ id }: { id: string }) {
@@ -1482,10 +1485,49 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
     block = pref("block", id),
     draft = pref("draft", "current"),
     done = data.deals.filter((d) => d.state === "Abgeschlossen");
-  if (!p) return <p>Profil fehlt</p>;
+  if (!p)
+    return (
+      <p>
+        Dieses Profil ist momentan nicht verfügbar.{" "}
+        <Link to="/">Angebote entdecken</Link>
+      </p>
+    );
   const owned = data.items.filter(
     (i) => i.owner === id && (mine || i.state === "Verfügbar"),
   );
+  if (!mine)
+    return (
+      <MemberProfile
+        key={id}
+        person={p}
+        avatar={data.media[p.avatar]}
+        count={owned.length}
+        reviews={data.reviews.filter((x) => x.target === id)}
+        share={() => shareProfile(id)}
+        actions={
+          <>
+            <Report subject={id} />
+            <button
+              type="button"
+              onClick={() =>
+                me
+                  ? run("pref", {
+                      kind: "block",
+                      key: id,
+                      val: block ? undefined : true,
+                    })
+                  : login()
+              }
+            >
+              {icon(block ? "lock-open" : "prohibit")}
+              {block ? "Freigeben" : "Blockieren"}
+            </button>
+          </>
+        }
+      >
+        <Grid list={owned} />
+      </MemberProfile>
+    );
   const swaps = done.filter((x) => !x.gift),
     gifts = done.filter((x) => x.gift && x.b === me).length,
     exchanged = swaps.reduce((n, d) => n + 1 + d.bundle.length, 0),
@@ -1508,29 +1550,25 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
     <div className="workspace">
       <div className="dash-rail">
         <Avatar id={id} />
-        {mine && (
-          <>
-            <Link to="/profile" title="Übersicht" aria-label="Übersicht">
-              {icon("squares-four")}
-            </Link>
-            <Link
-              to="/edit"
-              title="Artikel einstellen"
-              aria-label="Artikel einstellen"
-            >
-              {icon("plus")}
-            </Link>
-            <Link to="/box" title="Chats" aria-label="Chats">
-              {icon("chat-circle")}
-            </Link>
-            <Link to="/saved" title="Zur Merkliste" aria-label="Zur Merkliste">
-              {icon("heart")}
-            </Link>
-            <Link to="/alerts" title="Postfach" aria-label="Postfach">
-              {icon("bell")}
-            </Link>
-          </>
-        )}
+        <Link to="/profile" title="Übersicht" aria-label="Übersicht">
+          {icon("squares-four")}
+        </Link>
+        <Link
+          to="/edit"
+          title="Artikel einstellen"
+          aria-label="Artikel einstellen"
+        >
+          {icon("plus")}
+        </Link>
+        <Link to="/chats" title="Chats" aria-label="Chats">
+          {icon("chat-circle")}
+        </Link>
+        <Link to="/saved" title="Zur Merkliste" aria-label="Zur Merkliste">
+          {icon("heart")}
+        </Link>
+        <Link to="/postfach" title="Postfach" aria-label="Postfach">
+          {icon("bell")}
+        </Link>
         <button
           type="button"
           title="Teilen"
@@ -1550,45 +1588,37 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
               {p.total} Abschlüsse · {rating(data, id)}
             </small>
           </div>
-          {mine ? (
-            <>
-              <button
-                type="button"
-                className="action"
-                aria-expanded={edit}
-                onClick={() => set(!edit)}
-              >
-                {icon("pencil-simple")}
-                {edit ? "Schliessen" : "Profil bearbeiten"}
-              </button>
-              <button
-                type="button"
-                className="mobile-share"
-                onClick={() => shareProfile(id)}
-                aria-label="Profil teilen"
-              >
-                {icon("share-network")}
-              </button>
-              <button
-                type="button"
-                className="logout"
-                onClick={() => run("logout", {}, () => go("/"))}
-              >
-                {icon("sign-out")}Abmelden
-              </button>
-            </>
-          ) : (
-            <button type="button" className="action" onClick={share}>
-              {icon("share-network")}Teilen
-            </button>
-          )}
+          <button
+            type="button"
+            className="action"
+            aria-expanded={edit}
+            onClick={() => set(!edit)}
+          >
+            {icon("pencil-simple")}
+            {edit ? "Schliessen" : "Profil bearbeiten"}
+          </button>
+          <button
+            type="button"
+            className="mobile-share"
+            onClick={() => shareProfile(id)}
+            aria-label="Profil teilen"
+          >
+            {icon("share-network")}
+          </button>
+          <button
+            type="button"
+            className="logout"
+            onClick={() => run("logout", {}, () => go("/"))}
+          >
+            {icon("sign-out")}Abmelden
+          </button>
         </div>
         {(p.bio || p.interests) && (
           <p className="bio">
             {p.bio} {p.interests}
           </p>
         )}
-        {mine && edit && (
+        {edit && (
           <section className="edit-card">
             <h2>Profil bearbeiten</h2>
             <form
@@ -1664,217 +1694,186 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             </form>
           </section>
         )}
-        {mine && (
-          <>
-            <div className="dashboard-hero">
-              <div className="dash-feature">
-                {cover && <Photo path={cover.pics[0]} title={cover.title} />}
-                <div>
-                  <small>
-                    {draft
-                      ? "Entwurf"
-                      : next
-                        ? "Nächste Übergabe"
-                        : "Dein Marktplatz"}
-                  </small>
-                  <h2>
-                    {draft
-                      ? draft.val.title || "Angebot fertigstellen"
-                      : next
-                        ? next.title
-                        : "Bereit für den nächsten Tausch?"}
-                  </h2>
-                  {next && !draft && (
-                    <p>
-                      {next.meet?.ok
-                        ? date(next.meet.time) + " · " + next.meet.place
-                        : next.state}
-                    </p>
-                  )}
-                  <div className="row">
-                    <Link
-                      className="action"
-                      to={draft ? "/edit" : next ? "/deal/" + next.id : "/edit"}
-                    >
-                      {draft
-                        ? "Entwurf fortsetzen"
-                        : next
-                          ? "Zum Tausch"
-                          : "Artikel einstellen"}
-                      {icon("arrow-right")}
-                    </Link>
-                    {draft && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          run("pref", { kind: "draft", key: "current" }, () =>
-                            draft.val.pics.forEach(remove),
-                          )
-                        }
-                      >
-                        Verwerfen
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="summary-card">
-                <div>
-                  <h2>Meine Bilanz</h2>
-                  <p>
-                    {swaps.length} Tauschvorgänge · {gifts} verschenkt
-                  </p>
-                </div>
-                <div className="activity-blocks" aria-hidden="true">
-                  {Array.from({ length: 24 }, (_, i) => (
-                    <span
-                      key={"unit-" + String(24 - i)}
-                      className={i < Math.min(24, exchanged) ? "filled" : ""}
-                    />
-                  ))}
-                </div>
-                <div className="balance">
-                  <strong>{exchanged}</strong> Artikel getauscht
-                </div>
+        <div className="dashboard-hero">
+          <div className="dash-feature">
+            {cover && <Photo path={cover.pics[0]} title={cover.title} />}
+            <div>
+              <small>
+                {draft
+                  ? "Entwurf"
+                  : next
+                    ? "Nächste Übergabe"
+                    : "Dein Marktplatz"}
+              </small>
+              <h2>
+                {draft
+                  ? draft.val.title || "Angebot fertigstellen"
+                  : next
+                    ? next.title
+                    : "Bereit für den nächsten Tausch?"}
+              </h2>
+              {next && !draft && (
+                <p>
+                  {next.meet?.ok
+                    ? date(next.meet.time) + " · " + next.meet.place
+                    : next.state}
+                </p>
+              )}
+              <div className="row">
+                <Link
+                  className="action"
+                  to={draft ? "/edit" : next ? "/deal/" + next.id : "/edit"}
+                >
+                  {draft
+                    ? "Entwurf fortsetzen"
+                    : next
+                      ? "Zum Tausch"
+                      : "Artikel einstellen"}
+                  {icon("arrow-right")}
+                </Link>
+                {draft && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      run("pref", { kind: "draft", key: "current" }, () =>
+                        draft.val.pics.forEach(remove),
+                      )
+                    }
+                  >
+                    Verwerfen
+                  </button>
+                )}
               </div>
             </div>
-            <div className="metrics">
-              {[
-                [
-                  "Aktive Inserate",
-                  "storefront",
-                  owned.filter((x) => x.state === "Verfügbar").length,
-                ],
-                ["Anfragen", "bell", pending.length],
-                [
-                  "Auf der Merkliste",
-                  "heart",
-                  data.prefs.filter((x) => x.kind === "heart").length,
-                ],
-              ].map(([label, symbol, value], i) => (
-                <Link
-                  key={label}
-                  to={["/profile", "/alerts", "/saved"][i]}
-                  onClick={
-                    i === 0
-                      ? (e) => {
-                          e.preventDefault();
-                          document
-                            .getElementById("my-items")
-                            ?.scrollIntoView({ block: "start" });
-                        }
-                      : undefined
-                  }
-                >
-                  <span>
-                    {icon(String(symbol))}
-                    {label}
-                  </span>
-                  <strong>{value}</strong>
-                  {icon("arrow-up-right")}
-                </Link>
+          </div>
+          <div className="summary-card">
+            <div>
+              <h2>Meine Bilanz</h2>
+              <p>
+                {swaps.length} Tauschvorgänge · {gifts} verschenkt
+              </p>
+            </div>
+            <div className="activity-blocks" aria-hidden="true">
+              {Array.from({ length: 24 }, (_, i) => (
+                <span
+                  key={"unit-" + String(24 - i)}
+                  className={i < Math.min(24, exchanged) ? "filled" : ""}
+                />
               ))}
             </div>
-            {data.alerts.some((x) => x.link.startsWith("/item/")) && (
-              <div className="dash-card">
-                <h2>Treffer deiner Suchaufträge</h2>
-                {data.alerts
-                  .filter((x) => x.link.startsWith("/item/"))
-                  .map((x) => (
-                    <Link
-                      className="person"
-                      to={x.link}
-                      key={x.id}
-                      onClick={() => {
-                        if (!x.seen) run("seen", { link: x.link });
-                      }}
-                    >
-                      {!x.seen && (
-                        <span
-                          role="img"
-                          aria-label="Ungelesen"
-                          className="unread-dot"
-                        />
-                      )}
-                      {x.body}
-                      {icon("caret-right")}
-                    </Link>
-                  ))}
-              </div>
-            )}
-            {data.prefs.some((x) => x.kind === "search") && (
-              <div className="dash-card">
-                <h2>Suchaufträge</h2>
-                {data.prefs
-                  .filter((x) => x.kind === "search")
-                  .map((x) => (
-                    <div className="row" key={x.key}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          apply(x.val);
-                          go("/");
-                        }}
-                      >
-                        {x.key}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          run("pref", {
-                            ...x,
-                            val: { ...x.val, paused: !x.val.paused },
-                          })
-                        }
-                      >
-                        {x.val.paused ? "Aktivieren" : "Pausieren"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          run("pref", { kind: x.kind, key: x.key })
-                        }
-                      >
-                        Löschen
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </>
-        )}
-        {!mine && (
-          <div className="row">
-            <Report subject={id} />
-            <button
-              type="button"
-              onClick={() =>
-                me
-                  ? run("pref", {
-                      kind: "block",
-                      key: id,
-                      val: block ? undefined : true,
-                    })
-                  : login()
+            <div className="balance">
+              <strong>{exchanged}</strong> Artikel getauscht
+            </div>
+          </div>
+        </div>
+        <div className="metrics">
+          {[
+            [
+              "Aktive Inserate",
+              "storefront",
+              owned.filter((x) => x.state === "Verfügbar").length,
+            ],
+            ["Anfragen", "bell", pending.length],
+            [
+              "Auf der Merkliste",
+              "heart",
+              data.prefs.filter((x) => x.kind === "heart").length,
+            ],
+          ].map(([label, symbol, value], i) => (
+            <Link
+              key={label}
+              to={["/profile", "/postfach", "/saved"][i]}
+              onClick={
+                i === 0
+                  ? (e) => {
+                      e.preventDefault();
+                      document
+                        .getElementById("my-items")
+                        ?.scrollIntoView({ block: "start" });
+                    }
+                  : undefined
               }
             >
-              {block ? "Freigeben" : "Blockieren"}
-            </button>
+              <span>
+                {icon(String(symbol))}
+                {label}
+              </span>
+              <strong>{value}</strong>
+              {icon("arrow-up-right")}
+            </Link>
+          ))}
+        </div>
+        {data.alerts.some((x) => x.link.startsWith("/item/")) && (
+          <div className="dash-card">
+            <h2>Treffer deiner Suchaufträge</h2>
+            {data.alerts
+              .filter((x) => x.link.startsWith("/item/"))
+              .map((x) => (
+                <Link
+                  className="person"
+                  to={x.link}
+                  key={x.id}
+                  onClick={() => {
+                    if (!x.seen) run("seen", { link: x.link });
+                  }}
+                >
+                  {!x.seen && (
+                    <span
+                      role="img"
+                      aria-label="Ungelesen"
+                      className="unread-dot"
+                    />
+                  )}
+                  {x.body}
+                  {icon("caret-right")}
+                </Link>
+              ))}
           </div>
         )}
-        <h2 id="my-items">{mine ? "Meine Inserate" : "Verfügbare Angebote"}</h2>
+        {data.prefs.some((x) => x.kind === "search") && (
+          <div className="dash-card">
+            <h2>Suchaufträge</h2>
+            {data.prefs
+              .filter((x) => x.kind === "search")
+              .map((x) => (
+                <div className="row" key={x.key}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      apply(x.val);
+                      go("/");
+                    }}
+                  >
+                    {x.key}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      run("pref", {
+                        ...x,
+                        val: { ...x.val, paused: !x.val.paused },
+                      })
+                    }
+                  >
+                    {x.val.paused ? "Aktivieren" : "Pausieren"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => run("pref", { kind: x.kind, key: x.key })}
+                  >
+                    Löschen
+                  </button>
+                </div>
+              ))}
+          </div>
+        )}
+        <h2 id="my-items">Meine Inserate</h2>
         {owned.length ? (
           <Grid list={owned} />
         ) : (
           <div className="dash-card">
-            {mine ? (
-              <>
-                Du hast noch keine Inserate.{" "}
-                <Link to="/edit">Ersten Artikel einstellen</Link>
-              </>
-            ) : (
-              "Zurzeit keine Angebote."
-            )}
+            Du hast noch keine Inserate.{" "}
+            <Link to="/edit">Ersten Artikel einstellen</Link>
           </div>
         )}
         {data.reviews.some((x) => x.target === id) && (
@@ -1889,16 +1888,14 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
               ))}
           </div>
         )}
-        {mine && (
-          <details className="policy">
-            <summary>Inaktivität und Kontolöschung</summary>
-            <p>
-              {data.inactivity?.enabled
-                ? `Nach ${data.inactivity.days} Tagen ohne Aktivität erhältst du beim Öffnen der App eine Vorwarnung. Du hast dann ${data.inactivity.grace} Tage Zeit, dein Konto über „Konto behalten“ oder eine erneute Anmeldung zu reaktivieren. Offene Vereinbarungen und ungeklärte Meldungen schützen dein Konto. Bei der Löschung werden dein Zugang, deine Bilder und persönlichen Angaben entfernt. Abgeschlossene Geschäfte bleiben ohne deinen Namen im Verlauf.`
-                : "Die automatische Löschung inaktiver Konten ist ausgeschaltet."}
-            </p>
-          </details>
-        )}
+        <details className="policy">
+          <summary>Inaktivität und Kontolöschung</summary>
+          <p>
+            {data.inactivity?.enabled
+              ? `Nach ${data.inactivity.days} Tagen ohne Aktivität erhältst du beim Öffnen der App eine Vorwarnung. Du hast dann ${data.inactivity.grace} Tage Zeit, dein Konto über „Konto behalten“ oder eine erneute Anmeldung zu reaktivieren. Offene Vereinbarungen und ungeklärte Meldungen schützen dein Konto. Bei der Löschung werden dein Zugang, deine Bilder und persönlichen Angaben entfernt. Abgeschlossene Geschäfte bleiben ohne deinen Namen im Verlauf.`
+              : "Die automatische Löschung inaktiver Konten ist ausgeschaltet."}
+          </p>
+        </details>
       </div>
     </div>
   );
@@ -2197,7 +2194,8 @@ function App() {
     [offline, off] = useState(!navigator.onLine);
   const go = useNavigate(),
     { pathname: path } = useLocation(),
-    [, page, id, back] = path.split("/"),
+    [, route, id, back] = path.split("/"),
+    page = route === "box" ? "chats" : route === "alerts" ? "postfach" : route,
     [expanded, expand] = useState(Number(sessionStorage.limit) > 48),
     queue = useRef(Promise.resolve()),
     pending = useRef(new Map<string, Promise<void>>()),
@@ -2388,7 +2386,7 @@ function App() {
     d = data.deals.find((x) => x.id === id),
     needs =
       !me &&
-      ["edit", "profile", "box", "saved", "alerts", "deal"].includes(page);
+      ["edit", "profile", "chats", "saved", "postfach", "deal"].includes(page);
   const content =
     needs || page === "login" || page === "register" || page === "reset" ? (
       <Login refresh={refresh} />
@@ -2409,7 +2407,7 @@ function App() {
           )
         }
       />
-    ) : page === "box" ? (
+    ) : page === "chats" ? (
       <Chats unread={unreadChats} />
     ) : page === "deal" && d ? (
       <Trade d={d} />
@@ -2432,7 +2430,7 @@ function App() {
             </div>
           ))}
       </>
-    ) : page === "alerts" ? (
+    ) : page === "postfach" ? (
       <Inbox alerts={inbox} />
     ) : page === "help" ? (
       <Guide />
@@ -2484,7 +2482,7 @@ function App() {
             </div>
           )}
           <nav aria-label="Hauptnavigation" className={me ? "signed" : "guest"}>
-            {["", "saved", "edit", "box", "profile"].map((to, j) => {
+            {["", "saved", "edit", "chats", "profile"].map((to, j) => {
               const label = [
                 "Entdecken",
                 "Merkliste",
@@ -2520,8 +2518,8 @@ function App() {
             className="bell"
             aria-label="Postfach"
             title="Postfach"
-            aria-current={page === "alerts" ? "page" : undefined}
-            to="/alerts"
+            aria-current={page === "postfach" ? "page" : undefined}
+            to="/postfach"
           >
             {icon("bell")}
             {mailCount > 0 && <sup>{mailCount}</sup>}
@@ -2603,9 +2601,15 @@ createRoot(document.getElementById("root")!).render(
 );
 
 function needsLoginPath(hash: string) {
-  return ["#/edit", "#/profile", "#/box", "#/saved", "#/alerts"].some((x) =>
-    hash.startsWith(x),
-  );
+  return [
+    "#/edit",
+    "#/profile",
+    "#/box",
+    "#/chats",
+    "#/saved",
+    "#/alerts",
+    "#/postfach",
+  ].some((x) => hash.startsWith(x));
 }
 import { calendar } from "./calendar";
 if (import.meta.env.PROD && "serviceWorker" in navigator)

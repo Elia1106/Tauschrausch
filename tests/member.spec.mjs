@@ -1,0 +1,149 @@
+import { test, expect } from "@playwright/test";
+const base = "http://127.0.0.1:5187/";
+const sample = {
+  id: "lea",
+  name: "Lea",
+  town: "6003 Luzern",
+  total: 1,
+  avatar: "",
+};
+const review = {
+  target: "lea",
+  key: "1",
+  stars: 5,
+  body: "Gute Kommunikation",
+};
+const item = {
+  id: "a",
+  owner: "lea",
+  title: "Rucksack",
+  pics: ["#0"],
+  state: "Verfügbar",
+  town: "6003 Luzern",
+  quality: "Gut",
+  body: "Rucksack zum Wandern",
+  gift: false,
+};
+const snapshot = {
+  me: "viewer",
+  people: [{ id: "viewer", name: "Elena", total: 0 }, sample],
+  media: {},
+  reviews: [review],
+  items: [],
+  deals: [],
+  prefs: [],
+  alerts: [],
+  messages: [],
+};
+async function fixture(page, changes = {}) {
+  await page.route("**/api", (route) =>
+    route.fulfill({ json: { ...snapshot, ...changes } }),
+  );
+  await page.goto(base + "#/user/lea");
+  await expect(page.locator(".member-layout")).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((im) => im.decode()));
+  });
+}
+async function check(page, name) {
+  await expect(page.locator(".member-identity")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: ".local/" + name + ".png" });
+}
+test("Fremdes Profil ohne Angebote und getrennte Navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1320, height: 820 });
+  await fixture(page);
+  await expect(page.locator("h1")).toHaveText("Lea");
+  await expect(page.locator(".member-identity dd")).toHaveText([
+    "0",
+    "1",
+    "5.0",
+  ]);
+  await expect(page.locator(".member-quote")).toContainText(review.body);
+  await expect(page.getByText("Profil bearbeiten")).toHaveCount(0);
+  for (const name of ["Profil teilen", "Melden", "Blockieren"])
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  await check(page, "profil-desktop");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await check(page, "profil-mobil");
+  await page
+    .getByRole("link", { name: "Angebote entdecken", exact: true })
+    .click();
+  await expect(page.getByLabel("Suche")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator("nav .ph-chat-circle").click();
+  await expect(page).toHaveURL(/#\/chats$/);
+  await expect(page.locator("h1")).toHaveText("Chats");
+  await expect(page.locator("main")).not.toContainText(
+    /Postfach|Gesendet|Erhalten/,
+  );
+  await page.locator("header .ph-bell").click();
+  await expect(page).toHaveURL(/#\/postfach$/);
+  await expect(page.locator("h1")).toHaveText("Postfach");
+  await expect(page.locator("main")).not.toContainText(/Hinweise|Gesendet/);
+});
+test("Angebote, eigenes Bild und weitere Bewertungen", async ({ page }) => {
+  await page.setViewportSize({ width: 1320, height: 900 });
+  await fixture(page, {
+    people: [
+      snapshot.people[0],
+      {
+        ...sample,
+        avatar: "lea/foto",
+        bio: "Gerne draussen.",
+        interests: "Bücher und Outdoor",
+      },
+    ],
+    media: { "lea/foto": "/icon-192.png" },
+    items: [
+      item,
+      { ...item, id: "b", title: "Holzspielzeug", pics: ["#4"] },
+      { ...item, id: "c", state: "Pausiert" },
+    ],
+    reviews: [
+      review,
+      { ...review, key: "2", body: "Alles bestens", stars: 4 },
+      { ...review, target: "viewer", key: "3", stars: 1 },
+    ],
+  });
+  await expect(page.locator(".member-photo")).toHaveAttribute(
+    "src",
+    "/icon-192.png",
+  );
+  await expect(page.locator(".member-identity dd")).toHaveText([
+    "2",
+    "1",
+    "4.5",
+  ]);
+  await expect(page.locator("article")).toHaveCount(2);
+  await page.locator(".member-reviews summary").click();
+  await expect(page.getByText("Alles bestens", { exact: true })).toBeVisible();
+  await check(page, "profil-artikel");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await check(page, "profil-klein");
+  await page.locator("article a").first().click();
+  await expect(page.locator("h1")).toHaveText("Rucksack");
+});
+test("Gastansicht ohne Profilort und Bewertung", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 750 });
+  await fixture(page, {
+    me: null,
+    people: [{ id: "lea", total: 0, name: "Lea" }],
+    reviews: [],
+    items: [item],
+  });
+  await expect(page.locator(".member-town")).toHaveCount(0);
+  await expect(
+    page.getByText("Noch keine Bewertungen.", { exact: true }),
+  ).toBeVisible();
+  await check(page, "profil-gast");
+  await page.getByRole("button", { name: "Blockieren" }).click();
+  await expect(page).toHaveURL(/#\/login$/);
+});

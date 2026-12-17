@@ -40,14 +40,13 @@ test("Zwei schnelle Favoriten bleiben nach dem Neuladen erhalten", async ({
   const saved = page.locator("article .heart.on");
   await expect(saved).toHaveCount(2);
   await expect(saved.first()).toHaveAttribute("aria-pressed", "true");
-  await expect
-    .poll(() =>
-      saved
-        .first()
-        .locator("i")
-        .evaluate((el) => getComputedStyle(el, "::before").fontFamily),
-    )
-    .toContain("Phosphor Heart");
+  await expect(saved.first().locator(".basic-heart")).toHaveCSS(
+    "mask-image",
+    /heart-filled\.png/,
+  );
+  await expect(
+    page.locator("article .heart:not(.on) .basic-heart").first(),
+  ).toHaveCSS("mask-image", /heart-outline\.png/);
   await saved.first().scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: ".local/herz.png" });
@@ -121,8 +120,8 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await click(l, "Anfrage senden");
   await expect(l.locator("h1")).toHaveText("Offen");
   await expect(e.locator(".bell sup")).toHaveText("1");
-  await expect(e.locator(".nav-box sup")).toHaveCount(0);
-  await e.locator(".nav-box").click();
+  await expect(e.locator(".nav-chats sup")).toHaveCount(0);
+  await e.locator(".nav-chats").click();
   await expect(e.locator("h1")).toHaveText("Chats");
   await expect(e.locator("main .person")).toHaveCount(0);
   await expect(e.locator("main")).not.toContainText(
@@ -269,7 +268,7 @@ test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
   await s.locator("textarea").fill("Wie gross?");
   await click(s, "Senden");
   await expect(s.locator("h1")).toHaveText("Rückfrage");
-  await expect(l.locator(".nav-box sup")).toHaveText("1");
+  await expect(l.locator(".nav-chats sup")).toHaveText("1");
   await l.getByRole("navigation").getByRole("link", { name: "Chats" }).click();
   await expect(l.locator("h1")).toHaveText("Chats");
   await l.screenshot({ path: ".local/chats.png" });
