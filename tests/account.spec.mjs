@@ -9,7 +9,8 @@ test("Gast, Passwort, Anmeldung, Sitzung, Merkliste, privater Entwurf", async ({
   await page.getByLabel("Suche").fill("Kopfhörer");
   await page.getByText("Filter", { exact: true }).click();
   await page.getByLabel("Angebotsart").selectOption({ label: "Tauschen" });
-  await page.getByLabel("Ort oder PLZ").selectOption({ label: "6048 Horw" });
+  await page.getByLabel("Ort oder PLZ").fill("Hor");
+  await page.getByRole("option", { name: "6048 Horw" }).click();
   await page.getByLabel("Umkreis").selectOption({ label: "5" });
   await page.locator("article a").first().click();
   await page.getByText("Tausch anfragen").click();
@@ -58,6 +59,14 @@ test("Gast, Passwort, Anmeldung, Sitzung, Merkliste, privater Entwurf", async ({
   await page.getByText("Profil", { exact: true }).click();
   await page.getByText("Verwerfen", { exact: true }).click();
   await expect(page.getByText("Entwurf fortsetzen")).toHaveCount(0);
+  await page.getByText("Profil bearbeiten", { exact: true }).click();
+  const town = page.getByRole("combobox", { name: "Ort", exact: true });
+  await town.fill("Genè");
+  await page.getByRole("option", { name: "1201 Genève", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText(/1201 Genève ·/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/1201 Genève ·/)).toBeVisible();
   await page.getByText("Abmelden", { exact: true }).click();
   await page.getByText("Anmelden", { exact: true }).first().waitFor();
   await page.getByText("Merkliste", { exact: true }).click();

@@ -14,8 +14,6 @@ import {
   demo,
   sb,
   cats,
-  towns,
-  distance,
   upload,
   remove,
   type Data,
@@ -25,6 +23,7 @@ import {
 } from "./api";
 import "@fontsource-variable/manrope";
 import "@phosphor-icons/web/regular";
+import { Town, distance } from "./Town";
 import "./style.css";
 const qualities = ["Neu", "Wie neu", "Gut", "Gebraucht", "Reparaturbedürftig"];
 const clear = { q: "", cat: "", mode: "", town: "", radius: "", quality: "" };
@@ -60,8 +59,17 @@ function useApp() {
 function icon(name: string) {
   return <i aria-hidden="true" className={"ph ph-" + name} />;
 }
-function Photo({ path, title }: { path: string; title: string }) {
+function Photo({
+  path,
+  title,
+  preview,
+}: {
+  path: string;
+  title: string;
+  preview?: string;
+}) {
   const { data } = useApp(),
+    src = preview || data.media[path],
     n = Number(path?.slice(1));
   return path?.startsWith("#") ? (
     <span
@@ -73,8 +81,8 @@ function Photo({ path, title }: { path: string; title: string }) {
           ((n % 4) * 100) / 3 + "% " + Math.floor(n / 4) * 25 + "%",
       }}
     />
-  ) : data.media[path] ? (
-    <img className="photo" src={data.media[path]} alt={title} loading="lazy" />
+  ) : src ? (
+    <img className="photo" src={src} alt={title} loading="lazy" />
   ) : (
     <span className="photo missing">{icon("image")} Foto fehlt</span>
   );
@@ -187,11 +195,10 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
           set({
             ...f,
             [k]: e.target.value,
-            ...(k === "town" && !e.target.value ? { radius: "" } : {}),
           })
         }
       >
-        <option value="">Alle</option>
+        <option value="">{k === "radius" ? "Nur dieser Ort" : "Alle"}</option>
         {options(values)}
       </select>
     </label>
@@ -248,7 +255,13 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
         <div className="panel row">
           {field("mode", "Angebotsart", ["Gratis", "Tauschen"])}
           {field("quality", "Zustand", qualities)}
-          {field("town", "Ort oder PLZ", towns)}
+          <Town
+            filter
+            value={f.town}
+            onSelect={(town) =>
+              set({ ...f, town, radius: town ? f.radius : "" })
+            }
+          />
           {f.town && field("radius", "Umkreis in km", ["5", "10", "25", "50"])}
           <button
             type="button"
@@ -896,7 +909,7 @@ function Editor({ id, back }: { id: string; back: string }) {
           title: "",
           body: "",
           gift: false,
-          town: person(me)?.town || towns[0],
+          town: person(me)?.town || "",
           quality: "Gut",
           category: cats[0],
           delivery: "Treffen",
@@ -905,6 +918,7 @@ function Editor({ id, back }: { id: string; back: string }) {
         } as Item),
     ),
     [preview, show] = useState(false),
+    [previews, setPreviews] = useState<Record<string, string>>({}),
     [busy, status] = useState("");
   const change = (p: Partial<Item>) => set({ ...x, ...p });
   const saveDraft = (v?: Item) =>
@@ -924,7 +938,11 @@ function Editor({ id, back }: { id: string; back: string }) {
       </h1>
       {preview ? (
         <>
-          <Photo path={x.pics[0]} title={x.title} />
+          <Photo
+            preview={previews[x.pics[0]]}
+            path={x.pics[0]}
+            title={x.title}
+          />
           <h2>{x.title}</h2>
           <p>
             {x.gift ? "Gratis" : "Tauschen"} · {x.town} · {x.quality}
@@ -983,10 +1001,11 @@ function Editor({ id, back }: { id: string; back: string }) {
                 try {
                   for (const f of files) {
                     status("Lädt " + (pics.length + 1) + "…");
-                    pics.push(await upload(f, me));
+                    const { path, raw } = await upload(f, me);
+                    pics.push(path);
+                    setPreviews((prev) => ({ ...prev, [path]: raw }));
                     set((prev) => ({ ...prev, pics: [...pics] }));
                   }
-                  await run("read");
                 } catch (err) {
                   fail(String(err));
                 } finally {
@@ -998,9 +1017,14 @@ function Editor({ id, back }: { id: string; back: string }) {
           <div className="row">
             {x.pics.map((p, j) => (
               <div key={p} className="thumb">
-                <Photo path={p} title={"Bild " + (j + 1)} />
+                <Photo
+                  preview={previews[p]}
+                  path={p}
+                  title={"Bild " + (j + 1)}
+                />
                 <button
                   type="button"
+                  disabled={!!busy}
                   onClick={() =>
                     change({ pics: [p, ...x.pics.filter((a) => a !== p)] })
                   }
@@ -1009,7 +1033,13 @@ function Editor({ id, back }: { id: string; back: string }) {
                 </button>
                 <button
                   type="button"
+                  disabled={!!busy}
                   onClick={() => {
+                    setPreviews((prev) => {
+                      const copy = { ...prev };
+                      delete copy[p];
+                      return copy;
+                    });
                     change({ pics: x.pics.filter((a) => a !== p) });
                     if (!old?.pics.includes(p) && !draft?.pics.includes(p))
                       remove(p);
@@ -1059,26 +1089,24 @@ function Editor({ id, back }: { id: string; back: string }) {
               />
             </label>
           )}
-          {(["town", "category", "quality", "delivery"] as const).map(
-            (k, j) => (
-              <label key={k}>
-                {["Ort", "Kategorie", "Zustand", "Übergabe"][j]}
-                <select
-                  value={x[k]}
-                  onChange={(e) => change({ [k]: e.target.value })}
-                >
-                  {options(
-                    [
-                      towns,
-                      cats,
-                      qualities,
-                      ["Treffen", "Abholung", "Privater Versand"],
-                    ][j],
-                  )}
-                </select>
-              </label>
-            ),
-          )}
+          <Town required value={x.town} onSelect={(town) => change({ town })} />
+          {(["category", "quality", "delivery"] as const).map((k, j) => (
+            <label key={k}>
+              {["Kategorie", "Zustand", "Übergabe"][j]}
+              <select
+                value={x[k]}
+                onChange={(e) => change({ [k]: e.target.value })}
+              >
+                {options(
+                  [
+                    cats,
+                    qualities,
+                    ["Treffen", "Abholung", "Privater Versand"],
+                  ][j],
+                )}
+              </select>
+            </label>
+          ))}
           <button type="submit" disabled={!!busy} className="primary">
             Vorschau
           </button>
@@ -1146,7 +1174,9 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
                       "profile",
                       {
                         ...obj,
-                        avatar: file.size ? await upload(file, me) : p.avatar,
+                        avatar: file.size
+                          ? (await upload(file, me)).path
+                          : p.avatar,
                       },
                       () => set(false),
                     );
@@ -1168,12 +1198,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
                   Foto
                   <input type="file" name="file" accept="image/*" />
                 </label>
-                <label>
-                  Ort
-                  <select name="town" defaultValue={p.town}>
-                    {options(towns)}
-                  </select>
-                </label>
+                <Town value={p.town || ""} />
                 <label>
                   Über mich
                   <textarea
@@ -1769,6 +1794,9 @@ function App() {
         <div key={path}>{content}</div>
       </main>
       <footer className="wrap">
+        <a href="https://www.swisstopo.admin.ch/de/amtliches-ortschaftenverzeichnis">
+          Ortschaften © swisstopo
+        </a>
         {demo && <b>Lokale Demo</b>}
         {Object.entries(info).map(([k, v]) => (
           <Link key={k} to={"/" + k}>

@@ -56,6 +56,12 @@ export async function setup() {
       "utf8",
     ).split("-- Supabase services")[0],
   );
+  await db.exec(
+    readFileSync(
+      dir + readdirSync(dir).find((n) => n.endsWith("_swiss_localities.sql")),
+      "utf8",
+    ),
+  );
   const add = async (name) =>
     (
       await db.query(

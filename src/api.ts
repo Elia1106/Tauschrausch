@@ -9,7 +9,9 @@ const useZurich =
   window.location.origin === "https://tauschrausch-production.up.railway.app" &&
   !configuredUrl &&
   !configuredKey;
-const url = useZurich ? "https://nufndpkelbpgeofqpmiy.supabase.co" : configuredUrl;
+const url = useZurich
+  ? "https://nufndpkelbpgeofqpmiy.supabase.co"
+  : configuredUrl;
 const key = useZurich
   ? "sb_publishable_kfhuQdHioc8smIRjDG1pGA_xvMzTEwr"
   : configuredKey;
@@ -100,29 +102,6 @@ export const cats = [
   "Wohnen",
   "Sonstiges",
 ];
-export const towns = [
-  "6003 Luzern",
-  "6010 Kriens",
-  "6030 Ebikon",
-  "6020 Emmenbrücke",
-  "6048 Horw",
-  "6210 Sursee",
-];
-const coords = [
-  [47.05, 8.31],
-  [47.034, 8.281],
-  [47.081, 8.34],
-  [47.075, 8.28],
-  [47.018, 8.31],
-  [47.17, 8.108],
-];
-export function distance(a: string, b: string) {
-  const x = coords[towns.indexOf(a)],
-    y = coords[towns.indexOf(b)];
-  return x && y
-    ? Math.hypot((x[0] - y[0]) * 111, (x[1] - y[1]) * 76)
-    : Infinity;
-}
 export async function local(op: string, p: object) {
   const r = await fetch("/api", {
     method: "POST",
@@ -204,11 +183,11 @@ export async function upload(file: File, me: string) {
   const raw = c.toDataURL("image/webp", 0.83);
   if (raw.length > 2796200 || !raw.startsWith("data:image/webp"))
     throw Error("Bitte kleineres Foto wählen.");
-  if (demo) return String(await local("upload", { data: raw }));
+  if (demo) return { path: String(await local("upload", { data: raw })), raw };
   const path = me + "/" + crypto.randomUUID() + ".webp";
   const res = await sb!.storage
     .from("photos")
     .upload(path, await (await fetch(raw)).blob());
   if (res.error) throw Error("Upload fehlgeschlagen. Bitte erneut versuchen.");
-  return path;
+  return { path, raw };
 }

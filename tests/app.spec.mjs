@@ -126,10 +126,28 @@ test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
     s = await login(browser, "sarah");
   await click(l, "Einstellen");
   await l.locator("input[type=file]").setInputFiles("public/angebote.png");
-  await l.locator(".thumb img").waitFor();
+  await expect(l.locator(".thumb img")).toHaveAttribute(
+    "src",
+    /^data:image\/webp/,
+  );
+  const town = l.getByRole("combobox", { name: "Ort", exact: true });
+  await l.screenshot({ path: ".local/titelbild.png" });
+  await town.evaluate((input) => input.scrollIntoView({ block: "center" }));
+  await town.fill("zuer");
+  await expect(l.getByRole("option", { name: "8001 Zürich" })).toBeVisible();
+  await l.screenshot({ path: ".local/ortsbild.png" });
+  await town.fill("8001");
+  await town.press("ArrowDown");
+  await town.press("Enter");
+  await expect(town).toHaveValue("8001 Zürich");
   await l.getByLabel("Titel", { exact: true }).fill("Testartikel");
   await l.getByLabel("Beschreibung").fill("Ein Artikel für den Test");
   await click(l, "Vorschau");
+  await expect(l.locator("section img.photo")).toHaveAttribute(
+    "src",
+    /^data:image\/webp/,
+  );
+  await expect(l.locator("section")).toContainText("8001 Zürich");
   await click(l, "Veröffentlichen");
   await expect(l.locator("h1")).toHaveText("Testartikel");
   await click(s, "Testartikel");
@@ -143,6 +161,13 @@ test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
   await l.getByLabel("Nachricht", { exact: true }).fill("Zehn cm");
   await l.getByLabel("Senden", { exact: true }).click();
   await expect(s.locator(".log")).toContainText("Zehn cm");
+  for (const p of [s, l]) {
+    const own = await p.locator(".log p.my").boundingBox(),
+      other = await p.locator(".log p:not(.my)").boundingBox();
+    expect(own.x).toBeGreaterThan(other.x);
+    expect(own.x + own.width).toBeGreaterThan(other.x + other.width);
+  }
+  await s.screenshot({ path: ".local/chatbild.png" });
   await click(l, "Profil");
   await click(l, "Testartikel");
   await click(l, "Pausieren");
