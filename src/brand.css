@@ -1,6 +1,6 @@
 /* Marketplace and account overview */
 .brand em {
-  color: var(--pink);
+  color: var(--ink);
 }
 .brand {
   letter-spacing: -0.035em;
@@ -41,7 +41,7 @@
 .action:hover,
 .create:hover,
 .primary:hover {
-  background: #34334b;
+  background: #303030;
   color: white;
 }
 .action i.ph {
@@ -84,7 +84,7 @@ sup {
   display: inline-flex;
   padding: 4px;
   border-radius: 60px;
-  background: #f7f7fa;
+  background: #f7f7f7;
   gap: 2px;
 }
 .modes button {
@@ -92,7 +92,7 @@ sup {
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.025em;
-  color: #636179;
+  color: #646464;
   padding: 0 18px;
   min-height: 44px;
   border: 1px solid transparent;
@@ -100,9 +100,9 @@ sup {
 }
 .modes [aria-pressed="true"] {
   background: #fff;
-  border-color: #d8d6dc;
+  border-color: #d8d8d8;
   color: var(--ink);
-  box-shadow: 0 1px 4px #100e220a;
+  box-shadow: 0 1px 4px #0000000a;
 }
 .pitch h1 {
   font-size: clamp(48px, 5.3vw, 78px);
@@ -112,7 +112,7 @@ sup {
   margin: clamp(24px, 2.7vw, 46px) 0;
 }
 .pitch em {
-  color: var(--pink);
+  color: var(--ink);
   font-style: normal;
 }
 .pitch ul {
@@ -131,8 +131,8 @@ sup {
   line-height: 1.35;
 }
 .pitch li i.ph {
-  background: #ffedf5;
-  color: #d92d80;
+  background: #efefef;
+  color: var(--ink);
   display: grid;
   place-items: center;
   width: 29px;
@@ -152,7 +152,7 @@ sup {
   position: relative;
   min-width: 0;
   overflow: hidden;
-  background: linear-gradient(135deg, #342152, #110e24);
+  background: linear-gradient(135deg, #313131, #101010);
   aspect-ratio: 1.12;
 }
 .feature-link {
@@ -191,7 +191,7 @@ sup {
   background: #fff;
   font-weight: 500;
   border-radius: 50px;
-  box-shadow: 0 4px 14px #15122a15;
+  box-shadow: 0 4px 14px #00000015;
   gap: 10px;
 }
 .byline > span:last-child {
@@ -216,7 +216,7 @@ sup {
   width: 44px;
   min-width: 44px;
   padding: 0;
-  box-shadow: 0 4px 14px #15122a16;
+  box-shadow: 0 4px 14px #00000016;
 }
 .slide-controls button:hover {
   background: var(--foam);
@@ -233,14 +233,14 @@ sup {
   margin: 0 0 18px;
 }
 .discovery .search {
-  background: #f7f7fa;
+  background: #f7f7f7;
   border-color: transparent;
   border-radius: 40px;
 }
 .discovery .search:focus-within {
   background: white;
-  border-color: var(--pink);
-  box-shadow: 0 0 0 4px #ffedf5;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px #efefef;
 }
 .discovery .search input {
   outline: none;
@@ -264,11 +264,11 @@ article strong {
   font-weight: 650;
 }
 .tag:not(.gift) {
-  background: #17152be8;
+  background: #000000e8;
 }
 .gift {
-  background: #fff0f6;
-  color: #9e175b;
+  background: #fff;
+  color: var(--ink);
 }
 .cats .active,
 .cats select.active {
@@ -276,12 +276,9 @@ article strong {
   color: #fff;
   border-color: var(--ink);
 }
-.log .my {
-  background: #ffdfef;
-}
 .avatar {
-  background: #ffd4e8;
-  color: #73143d;
+  background: #eaeaea;
+  color: var(--ink);
 }
 .policy,
 .dash-card,
@@ -294,7 +291,7 @@ article strong {
   margin: 0;
 }
 body:has(.dashboard-page) {
-  background: #f5f5fa;
+  background: #f5f5f5;
 }
 .dashboard-page {
   margin-top: 28px;
@@ -330,13 +327,13 @@ body:has(.dashboard-page) {
   height: 44px;
   display: grid;
   place-items: center;
-  color: #67677a;
+  color: #616161;
   border-radius: 50%;
   padding: 0;
 }
 .dash-rail a:hover,
 .dash-rail button:hover {
-  background: #fff0f7;
+  background: #f1f1f1;
 }
 .dash-rail a:first-of-type {
   background: var(--ink);
@@ -390,7 +387,7 @@ body:has(.dashboard-page) {
   min-height: 260px;
 }
 .dash-feature {
-  background: radial-gradient(ellipse at right bottom, #a64a8c, #231941 77%);
+  background: radial-gradient(ellipse at right bottom, #484848, #111 77%);
   color: white;
 }
 .dash-feature > .photo {
@@ -439,9 +436,9 @@ fieldset.cats {
   inset: 0;
   background: linear-gradient(
     105deg,
-    #0d0c22ed 0%,
-    #0d0c22b8 40%,
-    #0d0c220c 100%
+    #000000ed 0%,
+    #000000b8 40%,
+    #0000000c 100%
   );
 }
 .dash-feature > div {
@@ -455,7 +452,7 @@ fieldset.cats {
 .dash-feature small {
   font-weight: 500;
   font-size: 15px;
-  color: #ffe4f3;
+  color: #f4f4f4;
 }
 .dash-feature h2 {
   font-size: clamp(26px, 2.6vw, 39px);
@@ -479,12 +476,13 @@ fieldset.cats {
   background: var(--foam);
 }
 .dash-feature button {
-  background: #0d0c22bb;
+  background: #000000bb;
 }
 .summary-card {
   display: grid;
   align-content: space-between;
-  background: linear-gradient(135deg, #ffe3ef, #f9b8da);
+  color: #fff;
+  background: linear-gradient(135deg, #282828, var(--ink));
   gap: 14px;
 }
 .summary-card p {
@@ -498,10 +496,10 @@ fieldset.cats {
 .activity-blocks span {
   height: 18px;
   border-radius: 5px;
-  background: #fff9;
+  background: #ffffff35;
 }
 .activity-blocks .filled {
-  background: #b92368;
+  background: #fff;
 }
 .balance {
   display: flex;
@@ -535,8 +533,8 @@ fieldset.cats {
   font-weight: 550;
 }
 .metrics span i.ph {
-  background: #ffecf4;
-  color: #c22771;
+  background: #f2f2f2;
+  color: var(--ink);
   border-radius: 50%;
   font-size: 21px;
   padding: 10px;
@@ -545,7 +543,7 @@ fieldset.cats {
   position: absolute;
   right: 18px;
   bottom: 20px;
-  color: #76758a;
+  color: #666;
 }
 #my-items {
   margin-top: 10px;
@@ -555,7 +553,7 @@ fieldset.cats {
   margin-bottom: 10px;
 }
 .stars {
-  color: #c12972;
+  color: var(--ink);
   letter-spacing: 2px;
 }
 @media (max-width: 1050px) {

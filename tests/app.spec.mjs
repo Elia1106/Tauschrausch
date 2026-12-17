@@ -97,6 +97,9 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await click(l, "Termin bestätigen");
   await l.getByText("Termin bestätigt").waitFor();
   await snap(l, "05-match-chat");
+  await l.setViewportSize({ width: 1440, height: 900 });
+  await snap(l, "11-chat-desktop");
+  await l.setViewportSize({ width: 390, height: 844 });
   await click(l, "Übergabe erfolgt");
   await expect(e.locator("h1")).toHaveText("Übergabe ausstehend");
   await click(e, "Übergabe erfolgt");
