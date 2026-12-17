@@ -105,12 +105,19 @@ async function api(req, res) {
           sessionSeconds,
       );
     }
-    if (
-      op === "upload" &&
-      uid &&
-      /^data:image\/webp;base64,UklGR/.test(p.data) &&
-      p.data.length < 2796200
-    ) {
+    if (op === "upload" && uid) {
+      const prefix = "data:image/webp;base64,";
+      if (typeof p.data !== "string" || !p.data.startsWith(prefix))
+        throw Error("Nur optimierte WebP-Fotos sind erlaubt.");
+      const bytes = Buffer.from(p.data.slice(prefix.length), "base64");
+      if (bytes.length > 2 * 1024 * 1024)
+        throw Error("Das optimierte Foto ist zu gross.");
+      if (
+        bytes.toString("ascii", 0, 4) !== "RIFF" ||
+        bytes.toString("ascii", 8, 12) !== "WEBP" ||
+        bytes.readUInt32LE(4) + 8 !== bytes.length
+      )
+        throw Error("Das WebP-Foto ist ungültig.");
       const path = uid + "/" + random();
       await db.query("insert into storage.objects values ('photos',$1,$2)", [
         path,

@@ -1,3 +1,4 @@
+import { photoDataURL, preparePhoto, type Progress } from "./photo";
 import { createClient } from "@supabase/supabase-js";
 export const demo = import.meta.env.MODE === "demo";
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -213,27 +214,93 @@ export async function remove(path: string) {
   const r = await sb?.storage.from("photos").remove([path]);
   if (r?.error) throw Error("Fotobereinigung fehlgeschlagen");
 }
-export async function upload(file: File, me: string) {
-  if (
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-    file.size > 12000000
-  )
-    throw Error("JPG, PNG oder WebP bis 12 MB wählen.");
-  const img = await createImageBitmap(file);
-  const c = document.createElement("canvas"),
-    scale = Math.min(1, 1440 / Math.max(img.width, img.height));
-  c.width = img.width * scale;
-  c.height = img.height * scale;
-  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-  img.close();
-  const raw = c.toDataURL("image/webp", 0.83);
-  if (raw.length > 2796200 || !raw.startsWith("data:image/webp"))
-    throw Error("Bitte kleineres Foto wählen.");
-  if (demo) return { path: String(await local("upload", { data: raw })), raw };
-  const path = me + "/" + crypto.randomUUID() + ".webp";
-  const res = await sb!.storage
-    .from("photos")
-    .upload(path, await (await fetch(raw)).blob());
-  if (res.error) throw Error("Upload fehlgeschlagen. Bitte erneut versuchen.");
-  return { path, raw };
+// Supabase's standard object endpoint with byte progress. The SDK manages
+// session refresh and the bucket's existing RLS policies still apply.
+function sendPhoto(
+  endpoint: string,
+  body: Blob | string,
+  headers: Record<string, string>,
+  progress: (percent: number) => void,
+) {
+  return new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", endpoint);
+    xhr.timeout = 120_000;
+    for (const [name, value] of Object.entries(headers))
+      xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = ({ lengthComputable, loaded, total }) => {
+      if (lengthComputable && total)
+        progress(Math.round(60 + (38 * loaded) / total));
+    };
+    xhr.onerror =
+      xhr.ontimeout =
+      xhr.onabort =
+        () =>
+          reject(
+            Error(
+              "Upload unterbrochen. Bitte prüfe die Verbindung und versuche es erneut.",
+            ),
+          );
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300)
+        return resolve(xhr.responseText);
+      if (xhr.status === 401 || xhr.status === 403)
+        return reject(
+          Error("Bitte melde dich erneut an und versuche es noch einmal."),
+        );
+      if (xhr.status === 413)
+        return reject(
+          Error(
+            "Das optimierte Foto ist zu gross. Bitte wähle ein anderes Bild.",
+          ),
+        );
+      reject(
+        Error(
+          "Das Foto konnte nicht hochgeladen werden. Bitte versuche es erneut.",
+        ),
+      );
+    };
+    xhr.send(body);
+  });
+}
+
+export async function upload(file: File, me: string, progress: Progress) {
+  const { blob, preview } = await preparePhoto(file, progress);
+  const update = (percent: number) =>
+    progress({
+      percent,
+      preview,
+      phase: percent < 98 ? "Foto hochladen" : "Upload abschliessen",
+    });
+  update(60);
+  let path: string;
+  if (demo) {
+    // Only the local JSON demo API needs base64. Production sends the Blob once.
+    const data = await photoDataURL(blob);
+    path = JSON.parse(
+      await sendPhoto(
+        "/api",
+        JSON.stringify({ op: "upload", p: { data } }),
+        { "Content-Type": "application/json" },
+        update,
+      ),
+    );
+  } else {
+    const session = (await sb?.auth.getSession())?.data.session;
+    if (!session || session.user.id !== me || !url || !key)
+      throw Error("Bitte melde dich für den Upload erneut an.");
+    path = me + "/" + crypto.randomUUID() + ".webp";
+    await sendPhoto(
+      url.replace(/\/$/, "") + "/storage/v1/object/photos/" + path,
+      blob,
+      {
+        "Content-Type": "image/webp",
+        apikey: key,
+        Authorization: "Bearer " + session.access_token,
+      },
+      update,
+    );
+  }
+  update(100);
+  return { path, preview, blob };
 }

@@ -1,4 +1,10 @@
 import {
+  photoDataURL,
+  photoTypes,
+  photoHint,
+  type PhotoProgress,
+} from "./photo";
+import {
   useEffectEvent,
   useCallback,
   useState,
@@ -1182,6 +1188,32 @@ function Trade({ d }: { d: Deal }) {
     </section>
   );
 }
+function UploadStatus({ state }: { state: PhotoProgress | null }) {
+  if (!state) return null;
+  return (
+    <div className="row" role="status">
+      {state.preview && (
+        <img
+          className="photo"
+          style={{ width: 76 }}
+          src={state.preview}
+          alt="Fotovorschau"
+        />
+      )}
+      <div className="space">
+        <div>
+          {state.phase} · {state.percent} %
+        </div>
+        <progress
+          style={{ width: "100%", accentColor: "var(--ink)" }}
+          value={state.percent}
+          max={100}
+          aria-label="Fortschritt des Bilduploads"
+        />
+      </div>
+    </div>
+  );
+}
 function Editor({ id, back }: { id: string; back: string }) {
   const { me, item, pref, run, go, fail, person } = useApp(),
     old = item(id),
@@ -1201,9 +1233,11 @@ function Editor({ id, back }: { id: string; back: string }) {
           pics: [] as string[],
         } as Item),
     ),
-    [preview, show] = useState(false),
-    [previews, setPreviews] = useState<Record<string, string>>({}),
-    [busy, status] = useState("");
+    [preview, show] = useState<{ src?: string } | null>(null),
+    [previews, setPreviews] = useState<
+      Record<string, { preview: string; blob: Blob }>
+    >({}),
+    [busy, status] = useState<PhotoProgress | null>(null);
   const change = (p: Partial<Item>) => set({ ...x, ...p });
   const saveDraft = (v?: Item) =>
     run("pref", { kind: "draft", key: "current", val: v }, () =>
@@ -1222,11 +1256,7 @@ function Editor({ id, back }: { id: string; back: string }) {
       </h1>
       {preview ? (
         <>
-          <Photo
-            preview={previews[x.pics[0]]}
-            path={x.pics[0]}
-            title={x.title}
-          />
+          <Photo preview={preview.src} path={x.pics[0]} title={x.title} />
           <h2>{x.title}</h2>
           <p>
             {x.gift ? "Gratis" : "Tauschen"} · {x.town} · {x.quality}
@@ -1256,53 +1286,88 @@ function Editor({ id, back }: { id: string; back: string }) {
           >
             Veröffentlichen
           </button>
-          <button type="button" onClick={() => show(false)}>
+          <button type="button" onClick={() => show(null)}>
             Zurück
           </button>
         </>
       ) : (
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
+            if (busy) return;
             if (!x.pics.length) return fail("Wähle ein Foto.");
-            show(true);
+            const cover = previews[x.pics[0]];
+            try {
+              show({ src: cover ? await photoDataURL(cover.blob) : undefined });
+            } catch {
+              return fail("Die Fotovorschau konnte nicht geladen werden.");
+            }
             window.scrollTo(0, 0);
           }}
         >
           <label>
-            Fotos · {x.pics.length}/6 {busy}
+            Fotos · {x.pics.length}/6
             <input
               type="file"
               multiple
-              accept="image/jpeg,image/png,image/webp"
+              accept={photoTypes}
+              aria-describedby="photo-hint"
               disabled={!!busy || x.pics.length >= 6}
               onChange={async (e) => {
                 const files = Array.from(e.target.files || []);
                 e.target.value = "";
                 if (files.length + x.pics.length > 6)
                   return fail("Maximal sechs Fotos");
-                const pics = [...x.pics];
+                fail("");
+                const errors: string[] = [];
                 try {
-                  for (const f of files) {
-                    status("Lädt " + (pics.length + 1) + "…");
-                    const { path, raw } = await upload(f, me);
-                    pics.push(path);
-                    setPreviews((prev) => ({ ...prev, [path]: raw }));
-                    set((prev) => ({ ...prev, pics: [...pics] }));
+                  for (const [index, file] of files.entries()) {
+                    try {
+                      const { path, preview, blob } = await upload(
+                        file,
+                        me,
+                        (s) =>
+                          status({
+                            ...s,
+                            phase:
+                              "Bild " +
+                              (index + 1) +
+                              " von " +
+                              files.length +
+                              " · " +
+                              s.phase,
+                          }),
+                      );
+                      setPreviews((prev) => ({
+                        ...prev,
+                        [path]: { preview, blob },
+                      }));
+                      set((prev) => ({ ...prev, pics: [...prev.pics, path] }));
+                    } catch (err) {
+                      errors.push(
+                        "Bild " +
+                          (index + 1) +
+                          ": " +
+                          (err instanceof Error
+                            ? err.message
+                            : "Upload fehlgeschlagen."),
+                      );
+                    }
                   }
-                } catch (err) {
-                  fail(String(err));
                 } finally {
-                  status("");
+                  status(null);
                 }
+                if (errors.length) fail(errors.join(" "));
               }}
             />
           </label>
+          <small id="photo-hint">{photoHint}</small>
+          <UploadStatus state={busy} />
           <div className="row">
             {x.pics.map((p, j) => (
               <div key={p} className="thumb">
                 <Photo
-                  preview={previews[p]}
+                  preview={previews[p]?.preview}
                   path={p}
                   title={"Bild " + (j + 1)}
                 />
@@ -1413,6 +1478,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
     p = person(id),
     mine = me === id,
     [edit, set] = useState(false),
+    [photoStatus, setPhotoStatus] = useState<PhotoProgress | null>(null),
     block = pref("block", id),
     draft = pref("draft", "current"),
     done = data.deals.filter((d) => d.state === "Abgeschlossen");
@@ -1528,6 +1594,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (photoStatus) return;
                 const obj = Object.fromEntries(new FormData(e.currentTarget)),
                   file = obj.file as File;
                 delete obj.file;
@@ -1537,13 +1604,19 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
                     {
                       ...obj,
                       avatar: file.size
-                        ? (await upload(file, me)).path
+                        ? (await upload(file, me, setPhotoStatus)).path
                         : p.avatar,
                     },
                     () => set(false),
                   );
                 } catch (err) {
-                  fail(String(err));
+                  fail(
+                    err instanceof Error
+                      ? err.message
+                      : "Upload fehlgeschlagen.",
+                  );
+                } finally {
+                  setPhotoStatus(null);
                 }
               }}
             >
@@ -1558,8 +1631,16 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
               </label>
               <label>
                 Foto
-                <input type="file" name="file" accept="image/*" />
+                <input
+                  type="file"
+                  name="file"
+                  accept={photoTypes}
+                  disabled={!!photoStatus}
+                  aria-describedby="avatar-hint"
+                />
               </label>
+              <small id="avatar-hint">{photoHint}</small>
+              <UploadStatus state={photoStatus} />
               <Town value={p.town || ""} />
               <label>
                 Über mich
@@ -1577,7 +1658,9 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
                   defaultValue={p.interests || ""}
                 />
               </label>
-              <button type="submit">Speichern</button>
+              <button type="submit" disabled={!!photoStatus}>
+                Speichern
+              </button>
             </form>
           </section>
         )}
