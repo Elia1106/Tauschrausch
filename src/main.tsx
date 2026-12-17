@@ -178,6 +178,7 @@ function jumpToMarket() {
       : "smooth",
   });
 }
+const showHero = import.meta.env.VITE_SHOW_HERO === "true";
 function Hero({ browse }: { browse: (gift: boolean) => void }) {
   const { data } = useApp();
   const [gift, mode] = useState(false),
@@ -332,14 +333,16 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
   );
   return (
     <>
-      <Hero
-        browse={(gift) => {
-          set({ ...clear, mode: gift ? "Gratis" : "" });
-          requestAnimationFrame(jumpToMarket);
-        }}
-      />
+      {showHero && (
+        <Hero
+          browse={(gift) => {
+            set({ ...clear, mode: gift ? "Gratis" : "" });
+            requestAnimationFrame(jumpToMarket);
+          }}
+        />
+      )}
       <div className="discovery" id="angebote" tabIndex={-1}>
-        <h2>Entdecken</h2>
+        {showHero ? <h2>Entdecken</h2> : <h1>Entdecken</h1>}
         <div className="tools">
           <label className="search">
             {icon("magnifying-glass")}

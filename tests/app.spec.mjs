@@ -32,12 +32,8 @@ test("Tausch und Schenkung", async ({ browser }) => {
   const l = await login(browser, "lukas"),
     e = await login(browser, "elena");
   await snap(l, "08-start");
-  await l.getByRole("button", { name: "Nächstes Beispiel" }).click();
-  await expect(l.locator(".feature-link")).toHaveAccessibleName(/Analogkamera/);
-  await l.getByRole("button", { name: "Vorheriges Beispiel" }).click();
-  await expect(l.locator(".feature-link")).toHaveAccessibleName(
-    /Wanderrucksack/,
-  );
+  await expect(l.locator(".intro")).toHaveCount(0);
+  await expect(l.getByRole("heading", { level: 1 })).toHaveText("Entdecken");
   await l.locator(".discovery").evaluate((el) => el.scrollIntoView());
   await l.screenshot({ path: "docs/screenshots/01-feed.png" });
   await l.setViewportSize({ width: 1440, height: 900 });
@@ -50,10 +46,7 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await l.locator(".brand").click();
   await l.locator("article").first().waitFor();
   await l.setViewportSize({ width: 390, height: 844 });
-  await l.getByRole("button", { name: "Verschenken", exact: true }).click();
-  await expect(l.locator(".pitch h1")).toContainText("Freude");
-  await l.getByRole("button", { name: "Tauschen", exact: true }).click();
-  await l.getByRole("button", { name: "Angebote entdecken" }).click();
+  await expect(l.getByLabel("Suche")).toBeInViewport();
   await l.getByLabel("Suche").fill("Wanderrucksack");
   await expect(l.locator("article")).toHaveCount(1);
   await click(l, "Camping-Rucksack 45 l");
@@ -137,6 +130,8 @@ for (const engine of ["chromium", "webkit"])
       const p = await b.newPage({ viewport: { width, height } });
       await p.goto(base);
       await p.locator("article").first().waitFor();
+      await expect(p.locator(".intro")).toHaveCount(0);
+      await expect(p.getByLabel("Suche")).toBeInViewport();
       expect(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

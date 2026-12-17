@@ -5,7 +5,7 @@ Die [Matrix](anforderungen.md) enthält den Stand jeder Abnahme-ID. Getestet wur
 |Befehl|Ergebnis und Nachweis|
 |---|---|
 |npm.cmd run build|Bestanden. Strict TypeScript und Vite. Hinweise von React Router zu use client beim Bundeln.|
-|npm.cmd run lint|Keine Fehler. 33 Warnungen und 44 Hinweise, überwiegend zu Selektoren und Code-Stil.|
+|npm.cmd run lint|Keine Fehler. 34 Warnungen und 44 Hinweise, überwiegend zu Selektoren und Code-Stil.|
 |npm.cmd test|Drei PostgreSQL-Tests in tests/market.test.mjs bestanden. Je Test eine leere Datenbank und Neuaufbau des SQL-Kerns.|
 |node --test tests/inactivity.test.mjs|Zusätzlicher Unit-Test bestanden. Vorwarnung, Schonfrist, Reaktivierung, Schutz und Prüfstatus mit fiktiven Fristen.|
 |npm.cmd run e2e|Vier Tests aus tests/app.spec.mjs bestanden. Tausch und Schenkung mit getrennten Chromium-Kontexten, zwei Gasttests und Inserat mit Rückfrage.|
@@ -31,6 +31,6 @@ Im Dashboard wurden die Site URL auf die Railway-Origin, die Redirects auf diese
 
 ## Zusatzprüfung für C02 und Gestaltung
 
-Alle sechs Tests mit `npm.cmd test` und alle fünf Browserfälle mit `npm.cmd run e2e` bestanden. tests/retention.test.mjs prüft die Fristfreigabe, einen reinen Probelauf, eine einmalige Warnung, Reaktivierung, eine spätere Anmeldung, Schutz bis zum Abschluss und offene Meldungen zu Profil, Artikel und Tausch. Der Abschluss läuft in einer flüchtigen Testdatenbank. Die Aufrufe von Storage und Auth sind im Test durch lokale Funktionen ersetzt. Playwright prüft zusätzlich den Wechsel zwischen Tauschen und Verschenken, die Grösse der Kennzeichnungen, die Profilübersicht, die Warnung bei Mia und die Reaktivierung nach einem Reload.
+Alle sechs Tests mit `npm.cmd test` und alle fünf Browserfälle mit `npm.cmd run e2e` bestanden. tests/retention.test.mjs prüft die Fristfreigabe, einen reinen Probelauf, eine einmalige Warnung, Reaktivierung, eine spätere Anmeldung, Schutz bis zum Abschluss und offene Meldungen zu Profil, Artikel und Tausch. Der Abschluss läuft in einer flüchtigen Testdatenbank. Die Aufrufe von Storage und Auth sind im Test durch lokale Funktionen ersetzt. Playwright prüft zusätzlich den Direkteinstieg bei «Entdecken» ohne Hero, die Grösse der Kennzeichnungen, die Profilübersicht, die Warnung bei Mia und die Reaktivierung nach einem Reload.
 
 In Supabase wurde der geschützte Dienst mit einem ungültigen Auftrag ohne Konto-ID aufgerufen. Der Dienst lehnte ihn ab. Die Fristen wurden nach Freigabe eingetragen und der tägliche Auftrag ist aktiv. Bei der Prüfung gab es keine fälligen Konten, Warnungen oder Löschaufträge. Der Prüflauf in einer zurückgerollten Transaktion hatte keine Änderungen. Eine echte Auth-Löschung und eine Zustellung ausserhalb der App wurden nicht getestet.

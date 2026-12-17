@@ -2,10 +2,10 @@
   box-sizing: border-box;
 }
 body {
-  --ink: #000000;
+  --ink: #0a0a0a;
   --shell: #ffffff;
-  --foam: #efefef;
-  --line: #e3e3e3;
+  --foam: #ededed;
+  --line: #e2e2e2;
   background: var(--shell);
   color: var(--ink);
   font:
@@ -64,7 +64,7 @@ button {
 }
 button:hover,
 a:hover {
-  color: #444;
+  color: #5f5f5f;
 }
 button:disabled {
   opacity: 0.45;
@@ -72,6 +72,7 @@ button:disabled {
 }
 :focus-visible {
   outline: 3px solid var(--ink);
+  box-shadow: 0 0 0 6px #fff;
   outline-offset: 2px;
 }
 i.ph {
@@ -105,8 +106,8 @@ header {
   height: 44px;
 }
 .brand i.ph {
-  font-size: 45px;
-  -webkit-text-stroke: 2.1px;
+  font-size: 28px;
+  -webkit-text-stroke: 1.2px;
 }
 nav {
   display: contents;
@@ -126,6 +127,10 @@ nav a i.ph,
 }
 nav a.current:not(.create) {
   color: var(--ink);
+}
+nav a.current:not(.create) .nav-label {
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
 }
 .create,
 .active,
@@ -201,7 +206,7 @@ sup {
   min-width: 0;
   border-radius: 18px;
   background: transparent;
-  border: 1px solid #dedede;
+  border: 1px solid #dcdcdc;
   padding: 0 16px;
   min-height: 52px;
 }
@@ -218,7 +223,7 @@ sup {
   font-weight: 430;
 }
 .search input::placeholder {
-  color: #707070;
+  color: #5f5f5f;
   opacity: 1;
 }
 .location {
@@ -262,7 +267,7 @@ nav .nav-label {
 .cats {
   overflow-x: auto;
   scrollbar-width: thin;
-  scrollbar-color: #c7c7c7 transparent;
+  scrollbar-color: #c4c4c4 transparent;
   gap: 12px;
   padding: 16px 0 21px;
 }
@@ -270,7 +275,7 @@ nav .nav-label {
 .outline,
 .wide {
   white-space: nowrap;
-  border: 1px solid #dedede;
+  border: 1px solid #dcdcdc;
   border-radius: 28px;
   padding: 8px 20px;
   flex-shrink: 0;
@@ -344,14 +349,14 @@ footer {
   width: 100%;
   aspect-ratio: 1;
   display: block;
-  background: #f5f5f5 url("/angebote.png") no-repeat;
+  background: #f4f4f4 url("/angebote.png") no-repeat;
   background-size: 402% 502%;
   object-fit: cover;
   border-radius: 19px;
 }
 img.photo,
 .missing {
-  background: #f5f5f5;
+  background: #f4f4f4;
 }
 article {
   position: relative;
@@ -368,7 +373,7 @@ article a {
   aspect-ratio: 1.55;
   overflow: hidden;
   border-radius: 15px;
-  background: #f1f1f1;
+  background: #f4f4f4;
 }
 .card-photo .photo {
   height: 100%;
@@ -413,7 +418,7 @@ article small i.ph {
   left: 12px;
   bottom: 10px;
   color: white;
-  background: #000000;
+  background: #0a0a0a;
 }
 .tag i {
   font-size: 18px;
@@ -427,7 +432,7 @@ article small i.ph {
   background: white;
   font-size: 25px;
   padding: 0;
-  box-shadow: 0 2px 10px #00000014;
+  box-shadow: 0 2px 10px #0a0a0a14;
 }
 .on {
   color: var(--ink);
@@ -461,7 +466,8 @@ section {
   max-width: 630px;
 }
 aside {
-  background: #f3f3f3;
+  background: #f4f4f4;
+  border-left: 3px solid var(--ink);
   padding: 14px;
 }
 .panel {
@@ -546,7 +552,7 @@ dialog {
   border-radius: 20px;
 }
 dialog::backdrop {
-  background: #000000ac;
+  background: #0a0a0aac;
 }
 .person {
   padding: 13px 0;
@@ -593,7 +599,7 @@ dialog::backdrop {
   border-radius: 9px;
 }
 .checked {
-  background: #efefef;
+  background: #f4f4f4;
   border-color: var(--ink);
 }
 .check {
@@ -615,7 +621,7 @@ dialog::backdrop {
   font-size: 14px;
 }
 .log p {
-  background: #efefef;
+  background: #f4f4f4;
   border-radius: 16px 16px 16px 2px;
   padding: 10px 13px;
   max-width: 83%;
@@ -640,7 +646,8 @@ dialog::backdrop {
 .error {
   position: sticky;
   top: 10px;
-  background: #eee;
+  background: var(--ink);
+  color: #fff;
   z-index: 3;
 }
 footer.wrap {
@@ -967,7 +974,7 @@ footer.wrap {
 }
 .town [role="option"]:hover,
 .town [aria-selected="true"] {
-  background: #f3f3f3;
+  background: #efefef;
 }
 .log:not(:empty) {
   padding: 6px 10px;
@@ -976,10 +983,7 @@ footer.wrap {
 }
 .log small {
   margin-top: 2px;
-  color: #494949;
-}
-.log .my small {
-  color: #ccc;
+  color: #3d3d3d;
 }
 .trade .compose {
   margin: 6px 0;
