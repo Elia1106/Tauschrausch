@@ -1,0 +1,1797 @@
+import {
+  useEffectEvent,
+  useState,
+  useEffect,
+  createContext,
+  useContext,
+  useRef,
+} from "react";
+import { createRoot } from "react-dom/client";
+import { HashRouter, Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  call,
+  local,
+  demo,
+  sb,
+  cats,
+  towns,
+  distance,
+  upload,
+  remove,
+  type Data,
+  type Item,
+  type Deal,
+  type Filter,
+} from "./api";
+import "@fontsource-variable/manrope";
+import "@phosphor-icons/web/regular";
+import "./style.css";
+const qualities = ["Neu", "Wie neu", "Gut", "Gebraucht", "Reparaturbedürftig"];
+const clear = { q: "", cat: "", mode: "", town: "", radius: "", quality: "" };
+const zone = "Europe/Zurich";
+const date = (v: string) =>
+  new Date(v).toLocaleString("de-CH", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: zone,
+  });
+type Run = (op: string, p?: object, after?: (d: Data) => void) => Promise<void>;
+const Context = createContext(
+  {} as {
+    data: Data;
+    run: Run;
+    fail: (s: string) => void;
+    go: (s: string) => void;
+    login: () => void;
+  },
+);
+function useApp() {
+  const app = useContext(Context),
+    { me, people, items, prefs } = app.data;
+  return {
+    ...app,
+    me,
+    person: (id: string) => people.find((x) => x.id === id),
+    item: (id: string) => items.find((x) => x.id === id),
+    pref: (kind: string, key: string) =>
+      prefs.find((x) => x.kind === kind && x.key === key),
+  };
+}
+function icon(name: string) {
+  return <i aria-hidden="true" className={"ph ph-" + name} />;
+}
+function Photo({ path, title }: { path: string; title: string }) {
+  const { data } = useApp(),
+    n = Number(path?.slice(1));
+  return path?.startsWith("#") ? (
+    <span
+      role="img"
+      aria-label={title}
+      className="photo"
+      style={{
+        backgroundPosition:
+          ((n % 4) * 100) / 3 + "% " + Math.floor(n / 4) * 25 + "%",
+      }}
+    />
+  ) : data.media[path] ? (
+    <img className="photo" src={data.media[path]} alt={title} loading="lazy" />
+  ) : (
+    <span className="photo missing">{icon("image")} Foto fehlt</span>
+  );
+}
+function options(list: string[]) {
+  return list.map((x) => <option key={x}>{x}</option>);
+}
+function Heart({ id }: { id: string }) {
+  const { me, pref, login, run } = useApp(),
+    on = pref("heart", id);
+  return (
+    <button
+      type="button"
+      aria-label={on ? "Entfernen" : "Merken"}
+      className={"heart " + (on ? "on" : "")}
+      onClick={() =>
+        me
+          ? run("pref", { kind: "heart", key: id, val: on ? undefined : true })
+          : login()
+      }
+    >
+      {on ? "♥" : icon("heart")}
+    </button>
+  );
+}
+function Grid({
+  list,
+  town = "",
+  hint = "",
+}: {
+  list: Item[];
+  town?: string;
+  hint?: string;
+}) {
+  return list.length ? (
+    <div className="grid">
+      {list.map((i) => (
+        <article key={i.id}>
+          <Link to={"/item/" + i.id}>
+            <Photo path={i.pics[0]} title={i.title} />
+            <span className={"tag " + (i.gift ? "gift" : "")}>
+              {icon(i.gift ? "gift" : "arrows-left-right")}
+              {i.gift ? "Gratis" : "Tauschen"}
+            </span>
+            <strong>{i.title}</strong>
+            <small>
+              {i.state === "Verfügbar" ? i.quality : i.state} ·{" "}
+              {i.town.slice(5)}
+              {town && Number.isFinite(distance(town, i.town))
+                ? " · ca. " + distance(town, i.town).toFixed(1) + " km"
+                : ""}
+            </small>
+            {hint && score(i, hint) > 0 && (
+              <small>Passt zu deinem Interesse an {match(i, hint)}</small>
+            )}
+          </Link>
+          <Heart id={i.id} />
+        </article>
+      ))}
+    </div>
+  ) : (
+    <p>
+      Noch keine Artikel. <Link to="/">Zum Marktplatz</Link>
+    </p>
+  );
+}
+function match(i: Item, h: string) {
+  return h
+    .split(/[, ]+/)
+    .find(
+      (w) =>
+        w.length > 2 &&
+        !["und", "oder"].includes(w) &&
+        (i.title + " " + i.body + " " + i.category)
+          .toLowerCase()
+          .includes(w.toLowerCase()),
+    );
+}
+function score(i: Item, h: string) {
+  return Number(!!match(i, h));
+}
+function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
+  const { data, me, person, run, login } = useApp(),
+    [open, toggle] = useState(false),
+    [sort, order] = useState("Neueste"),
+    [limit, more] = useState(Number(sessionStorage.limit) || 12);
+  const h = [
+    person(me)?.interests,
+    ...data.items.filter((i) => i.owner === me).map((i) => i.wish),
+  ].join(",");
+  const f = filter;
+  const list = data.items.filter(
+    (i) =>
+      i.state === "Verfügbar" &&
+      (!f.cat || f.cat === i.category) &&
+      (!f.mode || f.mode === (i.gift ? "Gratis" : "Tauschen")) &&
+      (!f.quality || f.quality === i.quality) &&
+      (!f.town || distance(i.town, f.town) <= Number(f.radius)) &&
+      (i.title + " " + i.body).toLowerCase().includes(f.q.toLowerCase()),
+  );
+  if (sort === "Für dich") list.sort((a, b) => score(b, h) - score(a, h));
+  if (sort === "In der Nähe" && f.town)
+    list.sort((a, b) => distance(a.town, f.town) - distance(b.town, f.town));
+  const field = (k: keyof Filter, label: string, values: string[]) => (
+    <label>
+      {label}
+      <select
+        value={f[k]}
+        onChange={(e) =>
+          set({
+            ...f,
+            [k]: e.target.value,
+            ...(k === "town" && !e.target.value ? { radius: "" } : {}),
+          })
+        }
+      >
+        <option value="">Alle</option>
+        {options(values)}
+      </select>
+    </label>
+  );
+  return (
+    <>
+      <div className="cats">
+        {["", ...cats].map((c, j) => (
+          <button
+            type="button"
+            key={c}
+            className={c === f.cat ? "active" : ""}
+            onClick={() => set({ ...f, cat: c })}
+          >
+            {icon(
+              [
+                "squares-four",
+                "mountains",
+                "baby",
+                "cooking-pot",
+                "puzzle-piece",
+                "book-open",
+                "t-shirt",
+                "palette",
+                "headphones",
+                "armchair",
+                "dots-three",
+              ][j],
+            )}
+            {c || "Alle"}
+          </button>
+        ))}
+      </div>
+      <div className="row bar">
+        <h1>Entdecken</h1>
+        <small>{list.length} Angebote</small>
+        <span className="space" />
+        <button type="button" className="outline" onClick={() => toggle(!open)}>
+          {icon("sliders-horizontal")}Filter
+        </button>
+        <select
+          aria-label="Sortierung"
+          value={sort}
+          onChange={(e) => order(e.target.value)}
+        >
+          {options([
+            "Neueste",
+            ...(f.town ? ["In der Nähe"] : []),
+            ...(h.replaceAll(",", "") ? ["Für dich"] : []),
+          ])}
+        </select>
+      </div>
+      {open && (
+        <div className="panel row">
+          {field("mode", "Angebotsart", ["Gratis", "Tauschen"])}
+          {field("quality", "Zustand", qualities)}
+          {field("town", "Ort oder PLZ", towns)}
+          {f.town && field("radius", "Umkreis in km", ["5", "10", "25", "50"])}
+          <button
+            type="button"
+            onClick={() => {
+              if (!me) return login();
+              const key = prompt("Name des Suchauftrags");
+              if (key) run("pref", { kind: "search", key, val: f });
+            }}
+          >
+            Suche speichern
+          </button>
+        </div>
+      )}
+      {Object.values(f).some(Boolean) && (
+        <div className="row chips">
+          {Object.entries(f).map(
+            ([k, v]) =>
+              v && (
+                <button
+                  type="button"
+                  key={k}
+                  onClick={() =>
+                    set({
+                      ...f,
+                      [k]: "",
+                      ...(k === "town" ? { radius: "" } : {}),
+                    })
+                  }
+                >
+                  {v}
+                  {k === "radius" ? " km" : ""} ×
+                </button>
+              ),
+          )}
+          <button type="button" onClick={() => set(clear)}>
+            Alle zurücksetzen
+          </button>
+        </div>
+      )}
+      {list.length ? (
+        <Grid
+          list={list.slice(0, limit)}
+          town={f.town}
+          hint={sort === "Für dich" ? h : ""}
+        />
+      ) : (
+        <h3>
+          Keine Treffer. Erweitere den Umkreis oder entferne einen Filter.
+        </h3>
+      )}
+      {limit < list.length && (
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            sessionStorage.limit = limit + 12;
+            more(limit + 12);
+          }}
+        >
+          Mehr laden
+        </button>
+      )}
+    </>
+  );
+}
+function share() {
+  const url = location.origin + location.pathname + location.hash;
+  if (navigator.share) navigator.share({ url }).catch(() => {});
+  else
+    navigator.clipboard.writeText(url).then(
+      () => alert("Link kopiert"),
+      () => prompt("Link kopieren", url),
+    );
+}
+function Report({ subject }: { subject: string }) {
+  const { me, run, login } = useApp();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!me) return login();
+        const body = prompt("Was ist passiert?");
+        if (body)
+          run("report", { subject, body }, () => alert("Meldung gespeichert"));
+      }}
+    >
+      {icon("flag")}Melden
+    </button>
+  );
+}
+function rating(data: Data, id: string) {
+  const r = data.reviews.filter((x) => x.target === id);
+  return r.length
+    ? "★ " +
+        (r.reduce((a, b) => a + b.stars, 0) / r.length).toFixed(1) +
+        " (" +
+        r.length +
+        ")"
+    : "Noch keine Bewertungen";
+}
+function Detail({ i }: { i: Item }) {
+  const { me, data, person, run, go, login } = useApp(),
+    [ask, set] = useState(false),
+    [question, write] = useState(false),
+    dialog = useRef<HTMLDialogElement>(null);
+  const mine = i.owner === me,
+    active = data.deals.filter((x) => x.item === i.id && x.a === me),
+    q = active.find((d) => d.state === "Rückfrage"),
+    deal = active.find((d) =>
+      [
+        "Offen",
+        "Änderung",
+        "Vorschlag",
+        "Match bestätigt",
+        "Übergabe ausstehend",
+      ].includes(d.state),
+    ),
+    can =
+      i.gift ||
+      data.items.some(
+        (x) => x.owner === me && !x.gift && x.state === "Verfügbar",
+      );
+  return (
+    <div className="detail">
+      <div className="gallery">
+        {i.pics.map((p) => (
+          <button
+            type="button"
+            key={p}
+            aria-label="Foto vergrössern"
+            onClick={() => dialog.current?.showModal()}
+          >
+            <Photo path={p} title={i.title} />
+          </button>
+        ))}
+      </div>
+      <dialog ref={dialog}>
+        <button type="button" onClick={() => dialog.current?.close()}>
+          Schliessen
+        </button>
+        {i.pics.map((p) => (
+          <Photo key={p} path={p} title={i.title} />
+        ))}
+      </dialog>
+      <section>
+        <div className="row">
+          <b className="pill">{i.gift ? "Gratis" : "Tauschen"}</b>
+          <small>{i.state}</small>
+          <span className="space" />
+          <button type="button" aria-label="Teilen" onClick={share}>
+            {icon("share-network")}
+          </button>
+          <Heart id={i.id} />
+        </div>
+        <h1>{i.title}</h1>
+        <small>
+          {i.quality} · {i.town} · {i.delivery}
+        </small>
+        <Link className="person" to={"/user/" + i.owner}>
+          <Avatar id={i.owner} />
+          <div>
+            <b>{person(i.owner)?.name}</b>
+            <small>{rating(data, i.owner)}</small>
+          </div>
+          {icon("caret-right")}
+        </Link>
+        {mine ? (
+          <Manage i={i} />
+        ) : deal ? (
+          <Link className="primary" to={"/deal/" + deal.id}>
+            {deal.state} · Öffnen
+          </Link>
+        ) : (
+          i.state === "Verfügbar" && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => (me ? set(!ask) : login())}
+            >
+              {i.gift ? "Gratis anfragen" : "Tausch anfragen"}
+              {icon("arrow-right")}
+            </button>
+          )
+        )}
+        {ask && (
+          <div className="panel">
+            {i.gift
+              ? "Du sagst die Übernahme bei Auswahl verbindlich zu. Bis dahin kannst du zurückziehen."
+              : person(i.owner)?.name +
+                " wählt aus deinen Tauschartikeln. Du bestätigst das Paket erst danach."}
+            {can ? (
+              <button
+                type="button"
+                className="primary"
+                onClick={() =>
+                  run("ask", { id: i.id, rev: i.rev }, (d) =>
+                    go("/deal/" + d.result),
+                  )
+                }
+              >
+                Anfrage senden
+              </button>
+            ) : (
+              <Link className="primary" to={"/edit/back/" + i.id}>
+                Ersten Artikel einstellen
+              </Link>
+            )}
+          </div>
+        )}
+        {!mine && i.state === "Verfügbar" && (
+          <button
+            type="button"
+            className="wide"
+            onClick={() =>
+              !me ? login() : q ? go("/deal/" + q.id) : write(!question)
+            }
+          >
+            {icon("chat-circle")}Nachricht senden
+          </button>
+        )}
+        {question && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(
+                "question",
+                {
+                  id: i.id,
+                  rev: i.rev,
+                  body: new FormData(e.currentTarget).get("body"),
+                },
+                (d) => go("/deal/" + d.result),
+              );
+            }}
+          >
+            <textarea
+              aria-label="Rückfrage"
+              name="body"
+              required
+              maxLength={1200}
+            />
+            <button type="submit">Senden</button>
+          </form>
+        )}
+        <h3>{i.category}</h3>
+        <p>{i.body}</p>
+        {i.wish && <p>Tauschwunsch · {i.wish}</p>}
+        <Report subject={i.id} />
+      </section>
+    </div>
+  );
+}
+function Manage({ i }: { i: Item }) {
+  const { run, go } = useApp();
+  return ["Verfügbar", "Pausiert"].includes(i.state) ? (
+    <div className="row">
+      <Link to={"/edit/" + i.id}>Bearbeiten</Link>
+      <button
+        type="button"
+        onClick={() => run(i.state === "Pausiert" ? "resume" : "pause", i)}
+      >
+        {i.state === "Pausiert" ? "Veröffentlichen" : "Pausieren"}
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          confirm("Inserat löschen?") &&
+          run("delete", i, () => {
+            go("/profile");
+            i.pics.forEach(remove);
+          })
+        }
+      >
+        Löschen
+      </button>
+    </div>
+  ) : (
+    <Link to="/box">Zum Vorgang im Postfach</Link>
+  );
+}
+function Avatar({ id }: { id: string }) {
+  const { person } = useApp(),
+    p = person(id);
+  return (
+    <span className="avatar">
+      {p?.avatar ? <Photo path={p.avatar} title={p.name} /> : p?.name[0]}
+    </span>
+  );
+}
+function Inbox() {
+  const { data, me, person } = useApp(),
+    [tab, set] = useState("Erhalten");
+  const list = data.deals.filter((d) =>
+    tab === "Chats"
+      ? [
+          "Match bestätigt",
+          "Übergabe ausstehend",
+          "Abgeschlossen",
+          "Storniert",
+          "Rückfrage",
+        ].includes(d.state)
+      : d.state !== "Rückfrage" && (tab === "Erhalten" ? d.b : d.a) === me,
+  );
+  return (
+    <section>
+      <h1>Postfach</h1>
+      <div className="row">
+        {["Erhalten", "Gesendet", "Chats"].map((t) => (
+          <button
+            type="button"
+            key={t}
+            className={tab === t ? "active" : ""}
+            onClick={() => set(t)}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      {!list.length && (
+        <p>
+          Hier ist es noch ruhig. <Link to="/">Angebote entdecken</Link>
+        </p>
+      )}
+      {list.map((d) => (
+        <Link key={d.id} className="person" to={"/deal/" + d.id}>
+          <Avatar id={me === d.a ? d.b : d.a} />
+          <div>
+            {data.alerts.some((a) => !a.seen && a.link === "/deal/" + d.id) &&
+              "● "}
+            <b>{d.title}</b>
+            <small>
+              {person(me === d.a ? d.b : d.a)?.name} · {d.state} ·{" "}
+              {date(d.changed)}
+            </small>
+          </div>
+          {icon("caret-right")}
+        </Link>
+      ))}
+    </section>
+  );
+}
+function Trade({ d }: { d: Deal }) {
+  const { me, data, item, person, run } = useApp(),
+    [chosen, choose] = useState<string[]>([]),
+    [body, type] = useState(""),
+    [planning, plan] = useState(false);
+  const a = me === d.a,
+    other = a ? d.b : d.a,
+    s = d.state,
+    pending = ["Offen", "Änderung"].includes(s),
+    pick = !a && pending && !d.gift,
+    match = ["Match bestätigt", "Übergabe ausstehend"].includes(s),
+    chat = match || s === "Rückfrage",
+    m = d.meet;
+  const available = data.items
+    .filter((x) => x.owner === d.a && !x.gift && x.state === "Verfügbar")
+    .sort(
+      (x, y) =>
+        Number(!["Bücher", "Spielzeug"].includes(x.category)) -
+        Number(!["Bücher", "Spielzeug"].includes(y.category)),
+    );
+  const send = (op: string, p: object = {}) =>
+    run(op, { id: d.id, v: d.v, ...p }, () => {
+      if (op === "send") type("");
+      if (op === "plan") plan(false);
+    });
+  function row(id: string, select = false) {
+    const i = item(id),
+      on = chosen.includes(id);
+    const inner = (
+      <>
+        {i && <Photo path={i.pics[0]} title={i.title} />}
+        <b>{i?.title || "Artikel nicht mehr verfügbar"}</b>
+        {select && <span className="check">{on ? "✓" : "+"}</span>}
+      </>
+    );
+    return select ? (
+      <button
+        type="button"
+        key={id}
+        aria-pressed={on}
+        className={"mini " + (on ? "checked" : "")}
+        onClick={() =>
+          choose(on ? chosen.filter((x) => x !== id) : [...chosen, id])
+        }
+      >
+        {inner}
+      </button>
+    ) : (
+      <div key={id} className="mini">
+        {inner}
+      </div>
+    );
+  }
+  const msgs = data.messages.filter((x) => x.deal === d.id),
+    log = useRef<HTMLDivElement>(null);
+  const last = msgs.at(-1)?.id;
+  useEffect(() => {
+    if (last && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [last]);
+  return (
+    <section className="trade">
+      <small>
+        <Link to={"/user/" + other}>{person(other)?.name}</Link> ·{" "}
+        {d.gift ? "Gratis" : "Tausch"} · {date(d.changed)}
+      </small>
+      <h1>
+        {pick
+          ? "Anfrage von " + person(other)?.name
+          : s === "Vorschlag"
+            ? "Tauschvorschlag"
+            : s}
+      </h1>
+      {pick ? (
+        <>
+          <b>Du gibst 1 Artikel</b>
+          {row(d.item)}
+          <h3>Du bekommst {chosen.length} Artikel</h3>
+          <div className="choices">{available.map((i) => row(i.id, true))}</div>
+          <button
+            type="button"
+            className="primary"
+            disabled={!chosen.length}
+            onClick={() =>
+              send("offer", {
+                bundle: chosen,
+                versions: Object.fromEntries(
+                  available.map((x) => [x.id, x.rev]),
+                ),
+              })
+            }
+          >
+            Verbindlichen Vorschlag senden
+          </button>
+        </>
+      ) : s === "Vorschlag" ? (
+        <>
+          <h3>{a ? "Du bekommst" : "Du gibst"}</h3>
+          {row(d.item)}
+          <h3>
+            {a ? "Du gibst" : "Du bekommst"} · {d.bundle.length} Artikel
+          </h3>
+          {d.bundle.map((x) => row(x))}
+          {a ? (
+            <>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => send("accept")}
+              >
+                Tausch bestätigen
+              </button>
+              <button type="button" onClick={() => send("change")}>
+                Änderung erbitten
+              </button>
+            </>
+          ) : (
+            <p>Warte auf Bestätigung.</p>
+          )}
+        </>
+      ) : (
+        <>
+          <b>{d.title}</b>
+          {d.bundle.length > 0 && (
+            <details>
+              <summary>Gegen {d.bundle.length} Artikel</summary>
+              {d.bundle.map((x) => row(x))}
+            </details>
+          )}
+        </>
+      )}
+      {pending && a && <p>{person(other)?.name} prüft deine Anfrage.</p>}
+      {pending && !a && d.gift && (
+        <button
+          type="button"
+          className="primary"
+          onClick={() => send("accept")}
+        >
+          Person auswählen und verschenken
+        </button>
+      )}
+      {(pending || s === "Vorschlag") && (
+        <div className="row">
+          {a && (
+            <button type="button" onClick={() => send("withdraw")}>
+              Zurückziehen
+            </button>
+          )}
+          {(!a || s === "Vorschlag") && (
+            <button type="button" onClick={() => send("reject")}>
+              Ablehnen
+            </button>
+          )}
+        </div>
+      )}
+      {m && (
+        <aside>
+          <b>{m.ok ? "Termin bestätigt" : "Terminvorschlag"}</b> · {m.place}
+          <br />
+          {new Date(m.time).toLocaleString("de-CH", {
+            weekday: "short",
+            day: "numeric",
+            month: "numeric",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: zone,
+          })}{" "}
+          Uhr
+          {m.ok && match && (
+            <button
+              type="button"
+              style={{ display: "inline", minHeight: 32, padding: 4 }}
+              onClick={() => calendar(d.id, m.time, m.place)}
+            >
+              Kalenderexport
+            </button>
+          )}
+          {!m.ok && m.by !== me && s === "Match bestätigt" && (
+            <button type="button" onClick={() => send("agree")}>
+              Termin bestätigen
+            </button>
+          )}
+        </aside>
+      )}
+      {(chat || msgs.length > 0) && (
+        <div className="log" ref={log}>
+          {msgs.map((x, j) => (
+            <div key={x.id}>
+              {date(x.stamp).split(",")[0] !==
+                date(msgs[j - 1]?.stamp).split(",")[0] && (
+                <center>{date(x.stamp).split(",")[0]}</center>
+              )}
+              <p className={x.author === me ? "my" : ""}>
+                {x.body}
+                <small>{date(x.stamp).slice(-5)}</small>
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+      {chat && (
+        <form
+          className="compose"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send("send", { body });
+          }}
+        >
+          <input
+            required
+            placeholder="Nachricht schreiben"
+            aria-label="Nachricht"
+            value={body}
+            maxLength={1200}
+            onChange={(e) => type(e.target.value)}
+          />
+          <button type="submit" aria-label="Senden" className="active">
+            {icon("paper-plane-tilt")}
+          </button>
+        </form>
+      )}
+      {s === "Match bestätigt" && (
+        <>
+          <button type="button" onClick={() => plan(!planning)}>
+            {icon("calendar")}
+            {m ? "Alternative vorschlagen" : "Treffpunkt vorschlagen"}
+          </button>
+          {planning && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send("plan", Object.fromEntries(new FormData(e.currentTarget)));
+              }}
+            >
+              <label>
+                Treffpunkt
+                <input
+                  required
+                  name="place"
+                  placeholder="Wochenmarkt, Bahnhof oder Bibliothek"
+                />
+              </label>
+              <label>
+                Termin (Schweiz)
+                <input required type="datetime-local" name="time" />
+              </label>
+              <button type="submit">Vorschlagen</button>
+            </form>
+          )}
+        </>
+      )}
+      {match &&
+        (d.first_by === me ? (
+          <p>{person(other)?.name} muss noch bestätigen.</p>
+        ) : (
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              confirm("Artikel wirklich übergeben?") && send("done")
+            }
+          >
+            Übergabe erfolgt
+          </button>
+        ))}
+      {s === "Match bestätigt" && (
+        <button
+          type="button"
+          onClick={() =>
+            confirm("Match stornieren und alle Artikel freigeben?") &&
+            send("cancel")
+          }
+        >
+          Stornieren
+        </button>
+      )}
+      {s === "Abgeschlossen" && !data.reviews.some((x) => x.own === d.id) && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send("review", Object.fromEntries(new FormData(e.currentTarget)));
+          }}
+        >
+          <label>
+            Sterne
+            <select name="stars">{options(["5", "4", "3", "2", "1"])}</select>
+          </label>
+          <textarea aria-label="Kommentar" name="body" maxLength={300} />
+          <button type="submit">Bewerten</button>
+        </form>
+      )}
+      <Report subject={d.id} />
+    </section>
+  );
+}
+function Editor({ id, back }: { id: string; back: string }) {
+  const { me, item, pref, run, go, fail, person } = useApp(),
+    old = item(id),
+    draft = pref("draft", "current")?.val;
+  const [x, set] = useState<Item>(
+      old ||
+        draft ||
+        ({
+          title: "",
+          body: "",
+          gift: false,
+          town: person(me)?.town || towns[0],
+          quality: "Gut",
+          category: cats[0],
+          delivery: "Treffen",
+          wish: "",
+          pics: [] as string[],
+        } as Item),
+    ),
+    [preview, show] = useState(false),
+    [busy, status] = useState("");
+  const change = (p: Partial<Item>) => set({ ...x, ...p });
+  const saveDraft = (v?: Item) =>
+    run("pref", { kind: "draft", key: "current", val: v }, () =>
+      go("/profile"),
+    );
+  if (id && id !== "back" && (!old || old.owner !== me))
+    return <p>Inserat nicht verfügbar.</p>;
+  return (
+    <section>
+      <h1>
+        {preview
+          ? "Vorschau"
+          : old
+            ? "Inserat bearbeiten"
+            : "Artikel einstellen"}
+      </h1>
+      {preview ? (
+        <>
+          <Photo path={x.pics[0]} title={x.title} />
+          <h2>{x.title}</h2>
+          <p>
+            {x.gift ? "Gratis" : "Tauschen"} · {x.town} · {x.quality}
+          </p>
+          <p>{x.body}</p>
+          <p>
+            {x.category} · {x.delivery} · {!x.gift && x.wish}
+          </p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              run("save", x, (d) => {
+                const path = back ? "/item/" + back : "/item/" + d.result;
+                old?.pics.filter((p) => !x.pics.includes(p)).forEach(remove);
+                if (!old && draft)
+                  setTimeout(
+                    () =>
+                      run("pref", { kind: "draft", key: "current" }, () =>
+                        go(path),
+                      ),
+                    50,
+                  );
+                else go(path);
+              })
+            }
+          >
+            Veröffentlichen
+          </button>
+          <button type="button" onClick={() => show(false)}>
+            Zurück
+          </button>
+        </>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!x.pics.length) return fail("Wähle ein Foto.");
+            show(true);
+            window.scrollTo(0, 0);
+          }}
+        >
+          <label>
+            Fotos · {x.pics.length}/6 {busy}
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              disabled={!!busy || x.pics.length >= 6}
+              onChange={async (e) => {
+                const files = Array.from(e.target.files || []);
+                e.target.value = "";
+                if (files.length + x.pics.length > 6)
+                  return fail("Maximal sechs Fotos");
+                const pics = [...x.pics];
+                try {
+                  for (const f of files) {
+                    status("Lädt " + (pics.length + 1) + "…");
+                    pics.push(await upload(f, me));
+                    set((prev) => ({ ...prev, pics: [...pics] }));
+                  }
+                  await run("read");
+                } catch (err) {
+                  fail(String(err));
+                } finally {
+                  status("");
+                }
+              }}
+            />
+          </label>
+          <div className="row">
+            {x.pics.map((p, j) => (
+              <div key={p} className="thumb">
+                <Photo path={p} title={"Bild " + (j + 1)} />
+                <button
+                  type="button"
+                  onClick={() =>
+                    change({ pics: [p, ...x.pics.filter((a) => a !== p)] })
+                  }
+                >
+                  {j ? "Nach vorn" : "Titelbild"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    change({ pics: x.pics.filter((a) => a !== p) });
+                    if (!old?.pics.includes(p) && !draft?.pics.includes(p))
+                      remove(p);
+                  }}
+                >
+                  Entfernen
+                </button>
+              </div>
+            ))}
+          </div>
+          <label>
+            Titel
+            <input
+              required
+              minLength={2}
+              maxLength={80}
+              value={x.title}
+              onChange={(e) => change({ title: e.target.value })}
+            />
+          </label>
+          <label>
+            Beschreibung
+            <textarea
+              required
+              minLength={5}
+              maxLength={1500}
+              value={x.body}
+              onChange={(e) => change({ body: e.target.value })}
+            />
+          </label>
+          <label>
+            Angebotsart
+            <select
+              value={x.gift ? "Gratis" : "Tauschen"}
+              onChange={(e) => change({ gift: e.target.value === "Gratis" })}
+            >
+              {options(["Tauschen", "Gratis"])}
+            </select>
+          </label>
+          {!x.gift && (
+            <label>
+              Tauschwünsche
+              <input
+                maxLength={250}
+                value={x.wish}
+                onChange={(e) => change({ wish: e.target.value })}
+              />
+            </label>
+          )}
+          {(["town", "category", "quality", "delivery"] as const).map(
+            (k, j) => (
+              <label key={k}>
+                {["Ort", "Kategorie", "Zustand", "Übergabe"][j]}
+                <select
+                  value={x[k]}
+                  onChange={(e) => change({ [k]: e.target.value })}
+                >
+                  {options(
+                    [
+                      towns,
+                      cats,
+                      qualities,
+                      ["Treffen", "Abholung", "Privater Versand"],
+                    ][j],
+                  )}
+                </select>
+              </label>
+            ),
+          )}
+          <button type="submit" disabled={!!busy} className="primary">
+            Vorschau
+          </button>
+          {!old && (
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() => saveDraft(x)}
+            >
+              Entwurf speichern
+            </button>
+          )}
+        </form>
+      )}
+    </section>
+  );
+}
+function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
+  const { me, person, data, run, go, fail, pref, login } = useApp(),
+    p = person(id),
+    mine = me === id,
+    [edit, set] = useState(false),
+    block = pref("block", id),
+    draft = pref("draft", "current"),
+    done = data.deals.filter((d) => d.state === "Abgeschlossen");
+  if (!p) return <p>Profil fehlt</p>;
+  return (
+    <>
+      <section>
+        <div className="row">
+          <Avatar id={id} />
+          <h1>{p.name}</h1>
+          <button type="button" onClick={share}>
+            Teilen
+          </button>
+        </div>
+        <p>
+          {p.town} · {p.total} Abschlüsse · {rating(data, id)}
+        </p>
+        <p>
+          {p.bio} {p.interests}
+        </p>
+        {mine ? (
+          <>
+            <div className="row">
+              <button type="button" onClick={() => set(!edit)}>
+                Profil bearbeiten
+              </button>
+              <button
+                type="button"
+                onClick={() => run("logout", {}, () => go("/"))}
+              >
+                Abmelden
+              </button>
+            </div>
+            {edit && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const obj = Object.fromEntries(new FormData(e.currentTarget)),
+                    file = obj.file as File;
+                  delete obj.file;
+                  try {
+                    await run(
+                      "profile",
+                      {
+                        ...obj,
+                        avatar: file.size ? await upload(file, me) : p.avatar,
+                      },
+                      () => set(false),
+                    );
+                  } catch (err) {
+                    fail(String(err));
+                  }
+                }}
+              >
+                <label>
+                  Anzeigename
+                  <input
+                    required
+                    name="name"
+                    defaultValue={p.name}
+                    maxLength={45}
+                  />
+                </label>
+                <label>
+                  Foto
+                  <input type="file" name="file" accept="image/*" />
+                </label>
+                <label>
+                  Ort
+                  <select name="town" defaultValue={p.town}>
+                    {options(towns)}
+                  </select>
+                </label>
+                <label>
+                  Über mich
+                  <textarea
+                    name="bio"
+                    defaultValue={p.bio || ""}
+                    maxLength={400}
+                  />
+                </label>
+                <label>
+                  Interessen und Lieblingskategorien
+                  <input
+                    name="interests"
+                    maxLength={200}
+                    defaultValue={p.interests || ""}
+                  />
+                </label>
+                <button type="submit">Speichern</button>
+              </form>
+            )}
+            <aside>
+              {done.filter((x) => !x.gift).length} Tauschvorgänge ·{" "}
+              {done
+                .filter((x) => !x.gift)
+                .reduce((a, d) => a + 1 + d.bundle.length, 0)}{" "}
+              Artikel getauscht ·{" "}
+              {done.filter((x) => x.gift && x.b === me).length} verschenkt
+            </aside>
+            {draft && (
+              <div className="row">
+                <Link to="/edit">Entwurf fortsetzen</Link>
+                <button
+                  type="button"
+                  onClick={() =>
+                    run("pref", { kind: "draft", key: "current" }, () =>
+                      draft.val.pics.forEach(remove),
+                    )
+                  }
+                >
+                  Verwerfen
+                </button>
+              </div>
+            )}
+            {data.prefs
+              .filter((x) => x.kind === "search")
+              .map((x) => (
+                <div className="row" key={x.key}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      apply(x.val);
+                      go("/");
+                    }}
+                  >
+                    {x.key}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      run("pref", {
+                        ...x,
+                        val: { ...x.val, paused: !x.val.paused },
+                      })
+                    }
+                  >
+                    {x.val.paused ? "Aktivieren" : "Pausieren"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => run("pref", { kind: x.kind, key: x.key })}
+                  >
+                    Löschen
+                  </button>
+                </div>
+              ))}
+          </>
+        ) : (
+          <>
+            <Report subject={id} />
+            <button
+              type="button"
+              onClick={() =>
+                me
+                  ? run("pref", {
+                      kind: "block",
+                      key: id,
+                      val: block ? undefined : true,
+                    })
+                  : login()
+              }
+            >
+              {block ? "Freigeben" : "Blockieren"}
+            </button>
+          </>
+        )}
+        {data.reviews
+          .filter((x) => x.target === id)
+          .map((x) => (
+            <p key={x.key}>
+              {"★".repeat(x.stars)} {x.body}
+            </p>
+          ))}
+      </section>
+      <h2>{mine ? "Meine Inserate" : "Verfügbare Angebote"}</h2>
+      <Grid
+        list={data.items.filter(
+          (i) => i.owner === id && (mine || i.state === "Verfügbar"),
+        )}
+      />
+    </>
+  );
+}
+function Login({ refresh }: { refresh: () => void }) {
+  const { go, fail } = useApp(),
+    [mode, set] = useState(
+      location.hash.includes("reset") ? "Neu" : "Anmelden",
+    ),
+    [pw, change] = useState(""),
+    [show, toggle] = useState(false),
+    [busy, lock] = useState(false),
+    [wait, cool] = useState(false);
+  const signup = mode === "Registrieren",
+    fresh = mode === "Neu",
+    forgot = mode === "Link senden",
+    rules = [
+      pw.length >= 10,
+      /[A-Z]/.test(pw),
+      /[a-z]/.test(pw),
+      /\d/.test(pw),
+    ];
+  return (
+    <section>
+      <h1>{fresh ? "Neues Passwort" : mode}</h1>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget),
+            email = String(f.get("email")).toLowerCase().trim(),
+            name = String(f.get("name")),
+            password = pw;
+          if (
+            (signup || fresh) &&
+            (!rules.every(Boolean) || f.get("repeat") !== pw)
+          )
+            return fail("Passwort und Bestätigung prüfen.");
+          lock(true);
+          try {
+            if (demo)
+              await local(signup ? "signup" : "login", {
+                name,
+                email,
+                password,
+                terms: f.has("terms"),
+              });
+            else if (sb) {
+              const r = signup
+                ? await sb.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                      data: { name, terms: "v1" },
+                      emailRedirectTo: location.origin,
+                    },
+                  })
+                : forgot
+                  ? await sb.auth.resetPasswordForEmail(email, {
+                      redirectTo: location.origin,
+                    })
+                  : fresh
+                    ? await sb.auth.updateUser({ password })
+                    : await sb.auth.signInWithPassword({ email, password });
+              if (r.error)
+                throw Error(
+                  "Anmeldung oder Link ungültig. Bitte Eingaben prüfen oder neuen Link anfordern.",
+                );
+              if (
+                forgot ||
+                (signup && !(await sb.auth.getSession()).data.session)
+              ) {
+                fail("Bitte prüfe dein E-Mail-Postfach.");
+                return;
+              }
+            }
+            refresh();
+            go(
+              sessionStorage.next ||
+                (needsLoginPath(location.hash) ? location.hash.slice(1) : "/"),
+            );
+            sessionStorage.removeItem("next");
+          } catch (err) {
+            fail(String(err));
+          } finally {
+            lock(false);
+          }
+        }}
+      >
+        {signup && (
+          <label>
+            Anzeigename
+            <input required name="name" maxLength={45} />
+          </label>
+        )}
+        {!fresh && (
+          <label>
+            E-Mail
+            <input name="email" type="email" required id="email" />
+          </label>
+        )}
+        {!forgot && (
+          <>
+            <label>
+              Passwort
+              <input
+                type={show ? "text" : "password"}
+                required
+                value={pw}
+                onChange={(e) => change(e.target.value)}
+              />
+            </label>
+            <button type="button" onClick={() => toggle(!show)}>
+              {show ? "Passwort verbergen" : "Passwort anzeigen"}
+            </button>
+          </>
+        )}
+        {(signup || fresh) && (
+          <>
+            <small>
+              {rules.map((x, j) => (
+                <span key={["len", "cap", "min", "num"][j]}>
+                  {x ? "✓ " : "○ "}
+                  {
+                    [
+                      "10 Zeichen",
+                      "Grossbuchstabe",
+                      "Kleinbuchstabe",
+                      "Ziffer",
+                    ][j]
+                  }{" "}
+                </span>
+              ))}
+            </small>
+            <label>
+              Passwort bestätigen
+              <input type="password" required name="repeat" />
+            </label>
+          </>
+        )}
+        {signup && (
+          <label>
+            <input type="checkbox" name="terms" required /> Ich akzeptiere die{" "}
+            <a href="#/terms" target="_blank" rel="noreferrer">
+              Nutzungsbedingungen
+            </a>
+            .{" "}
+            <a href="#/privacy" target="_blank" rel="noreferrer">
+              Datenschutz
+            </a>
+          </label>
+        )}
+        <button type="submit" className="primary" disabled={busy}>
+          {fresh ? "Speichern" : mode}
+        </button>
+      </form>
+      <button
+        type="button"
+        onClick={() => set(mode === "Anmelden" ? "Registrieren" : "Anmelden")}
+      >
+        {mode === "Anmelden" ? "Registrieren" : "Anmelden"}
+      </button>
+      {!demo && (
+        <>
+          <button type="button" onClick={() => set("Link senden")}>
+            Passwort vergessen
+          </button>
+          <button
+            type="button"
+            disabled={wait}
+            onClick={async () => {
+              cool(true);
+              setTimeout(() => cool(false), 60000);
+              const r = await sb?.auth.resend({
+                type: "signup",
+                email:
+                  (document.querySelector("#email") as HTMLInputElement)
+                    ?.value || "",
+              });
+              fail(
+                r?.error
+                  ? "E-Mail prüfen oder später versuchen."
+                  : "Bitte Postfach prüfen.",
+              );
+            }}
+          >
+            Bestätigung erneut senden
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+const info: Record<string, string[]> = {
+  help: [
+    "So funktioniert’s",
+    "Vom Tauschrausch gepackt.",
+    "1. Entdecken · Durchstöbere die Angebote.",
+    "2. Anfragen · Die andere Person wählt aus deinen Artikeln.",
+    "3. Tauschen oder schenken · Bestätige das Paket und plane die Übergabe. Für Geschenke brauchst du keine eigenen Angebote.",
+  ],
+  safety: [
+    "Sicherheit",
+    "Triff dich an einem öffentlichen Ort. Prüfe den Artikel vor der Übergabe. Teile keine Passwörter oder Zahlungsdaten. Melde Probleme direkt im Vorgang.",
+  ],
+  terms: [
+    "Nutzungsbedingungen",
+    "Entwurf v1 · Mit der Zustimmung bei der Registrierung akzeptierst du diese Regeln. Tauschrausch vermittelt kostenlos zwischen Privatpersonen. Du bist für Beschreibung, Zustand, Qualität und Funktion deiner Artikel verantwortlich. Ihr organisiert Treffen, Abholung und Versand selbst. Soweit gesetzlich zulässig schliessen wir die Haftung für Mängel, Transport, Versand, Schäden, verlorene Sendungen und Streitigkeiten aus.",
+  ],
+  privacy: [
+    "Datenschutz",
+    "Entwurf · E-Mail und Anmeldung dienen dem Kontozugang. Profil, Inserate, Bilder und Bewertungen sind öffentlich. Anfragen, Termine und Chats sehen nur Beteiligte. Wir speichern Zustimmung, Aktivität, Meldungen, Favoriten, Benachrichtigungen und Suchaufträge für die jeweiligen Funktionen. Im Betrieb verarbeitet Supabase diese Daten. Die lokale Demo läuft separat. Du kannst eigene freie Inserate löschen. Für Kontolöschung und Auskunft fehlt noch die Kontaktstelle.",
+  ],
+  contact: [
+    "Kontakt und Impressum",
+    "Schulprojekt im Basislehrjahr. Betreiberangaben und Kontaktadresse stehen noch aus.",
+  ],
+};
+function App() {
+  const [data, update] = useState<Data>(),
+    [error, fail] = useState(""),
+    [f, set] = useState<Filter>(clear),
+    [offline, off] = useState(!navigator.onLine);
+  const go = useNavigate(),
+    { pathname: path } = useLocation(),
+    [, page, id, back] = path.split("/"),
+    busy = useRef(false),
+    seq = useRef(0);
+  const login = () => {
+    sessionStorage.next = path;
+    go("/login");
+  };
+  async function refresh() {
+    const n = ++seq.current;
+    try {
+      const d = await call();
+      if (n === seq.current) update(d);
+    } catch (e) {
+      fail(String(e));
+    }
+  }
+  const run: Run = async (op, p = {}, after) => {
+    if (busy.current) return;
+    busy.current = true;
+    fail("");
+    seq.current++;
+    try {
+      if (op === "logout") {
+        if (demo) await local("logout", {});
+        else await sb?.auth.signOut();
+        update(undefined);
+        op = "read";
+      }
+      const d = await call(op, p);
+      seq.current++;
+      update(d);
+      after?.(d);
+    } catch (e) {
+      fail(String(e));
+      refresh();
+    } finally {
+      busy.current = false;
+    }
+  };
+  const sync = useEffectEvent(refresh),
+    navigate = useEffectEvent((path: string) => go(path)),
+    read = useEffectEvent(() => {
+      if (page === "deal" && unread.some((x) => x.link === path))
+        run("seen", { link: path });
+    });
+  useEffect(() => {
+    sync();
+    const t = setInterval(
+      () => {
+        off(!navigator.onLine);
+        if (!busy.current && navigator.onLine && !document.hidden) sync();
+      },
+      demo ? 1400 : 15000,
+    );
+    const sub = sb?.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") navigate("/reset");
+      if (event === "SIGNED_OUT") update(undefined);
+      setTimeout(sync, 0);
+    });
+    return () => {
+      clearInterval(t);
+      sub?.data.subscription.unsubscribe();
+    };
+  }, []);
+  const me = data?.me;
+  useEffect(() => {
+    if (!sb || !me) return;
+    const channel = sb
+      .channel("inbox")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "alerts",
+          filter: "recipient=eq." + me,
+        },
+        () => sync(),
+      )
+      .subscribe();
+    return () => {
+      sb?.removeChannel(channel);
+    };
+  }, [me]);
+  const unread = data?.alerts.filter((a) => !a.seen) || [];
+  useEffect(() => {
+    if (path && unread.length) read();
+  }, [path, unread.length]);
+  useEffect(() => {
+    window.scrollTo(0, path !== "/" ? 0 : Number(sessionStorage.scroll || 0));
+    if (!page) {
+      const save = () => {
+        sessionStorage.scroll = window.scrollY;
+      };
+      window.addEventListener("scroll", save);
+      return () => window.removeEventListener("scroll", save);
+    }
+  }, [page, path]);
+  if (!data)
+    return (
+      <section>
+        {error || "Marktplatz wird geladen…"}
+        <button type="button" onClick={refresh}>
+          Erneut versuchen
+        </button>
+      </section>
+    );
+  const i = data.items.find((x) => x.id === id),
+    d = data.deals.find((x) => x.id === id),
+    needs =
+      !me &&
+      ["edit", "profile", "box", "saved", "alerts", "deal"].includes(page);
+  const content =
+    needs || page === "login" || page === "reset" ? (
+      <Login refresh={refresh} />
+    ) : !page ? (
+      <Feed filter={f} set={set} />
+    ) : page === "item" && i ? (
+      <Detail i={i} />
+    ) : page === "edit" ? (
+      <Editor id={id} back={back} />
+    ) : page === "profile" || page === "user" ? (
+      <Profile
+        id={id || data.me}
+        apply={(v) =>
+          set(
+            Object.fromEntries(
+              Object.keys(clear).map((k) => [k, v[k as keyof Filter]]),
+            ) as Filter,
+          )
+        }
+      />
+    ) : page === "box" ? (
+      <Inbox />
+    ) : page === "deal" && d ? (
+      <Trade d={d} />
+    ) : page === "saved" ? (
+      <>
+        <h1>Merkliste</h1>
+        <Grid
+          list={data.items.filter((i) =>
+            data.prefs.some((p) => p.kind === "heart" && p.key === i.id),
+          )}
+        />
+        {data.prefs
+          .filter(
+            (p) =>
+              p.kind === "heart" && !data.items.some((i) => i.id === p.key),
+          )
+          .map((p) => (
+            <div className="row" key={p.key}>
+              Nicht mehr verfügbar <Heart id={p.key} />
+            </div>
+          ))}
+      </>
+    ) : page === "alerts" ? (
+      <section>
+        <h1>Hinweise</h1>
+        <button type="button" onClick={() => run("seen")}>
+          Als gelesen markieren
+        </button>
+        {!data.alerts.length && <p>Du bist auf dem neuesten Stand.</p>}
+        {data.alerts.map((x) => (
+          <Link
+            className="person"
+            key={x.id}
+            onClick={() => run("seen", { link: x.link })}
+            to={x.link}
+          >
+            {!x.seen && "● "}
+            {x.body}
+          </Link>
+        ))}
+      </section>
+    ) : info[page] ? (
+      <section>
+        <h1>{info[page][0]}</h1>
+        {info[page].slice(1).map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+        <Link to="/" className="primary">
+          Entdecken
+        </Link>
+      </section>
+    ) : (
+      <p>
+        Nicht mehr verfügbar. <Link to="/">Neue Angebote entdecken</Link>
+      </p>
+    );
+  return (
+    <Context.Provider value={{ data, run, go, login, fail }}>
+      <header>
+        <div className="wrap top">
+          <Link to="/" className="brand">
+            <em>{icon("arrows-left-right")}</em>Tauschrausch
+          </Link>
+          {!page && (
+            <label className="search">
+              {icon("magnifying-glass")}
+              <input
+                type="search"
+                aria-label="Suche"
+                placeholder="Was suchst du?"
+                value={f.q}
+                onChange={(e) => set({ ...f, q: e.target.value })}
+              />
+            </label>
+          )}
+          <nav>
+            {["", "saved", "edit", "box", "profile"].map((to, j) => (
+              <Link
+                key={to}
+                className={
+                  (page === to ? "current " : "") + (j === 2 ? "create" : "")
+                }
+                to={"/" + to}
+              >
+                {icon(
+                  ["compass", "heart", "plus", "chats-circle", "user-circle"][
+                    j
+                  ],
+                )}
+                {
+                  [
+                    "Entdecken",
+                    "Merkliste",
+                    "Einstellen",
+                    "Postfach",
+                    me ? "Profil" : "Anmelden",
+                  ][j]
+                }
+                {j === 3 && unread.length > 0 && <sup>{unread.length}</sup>}
+              </Link>
+            ))}
+          </nav>
+          <Link className="bell" aria-label="Hinweise" to="/alerts">
+            {icon("bell")}
+            {unread.length > 0 && <sup>{unread.length}</sup>}
+          </Link>
+        </div>
+      </header>
+      <main className="wrap">
+        {page && (
+          <button
+            type="button"
+            className="back"
+            onClick={() => (history.state?.idx ? go(-1) : go("/"))}
+          >
+            {icon("arrow-left")}Zurück
+          </button>
+        )}
+        {(offline || error) && (
+          <button
+            type="button"
+            aria-live="polite"
+            className="error"
+            onClick={() => fail("")}
+          >
+            {offline ? "Offline · Verbindung prüfen" : error + " ×"}
+          </button>
+        )}
+        <div key={path}>{content}</div>
+      </main>
+      <footer className="wrap">
+        {demo && <b>Lokale Demo</b>}
+        {Object.entries(info).map(([k, v]) => (
+          <Link key={k} to={"/" + k}>
+            {v[0]}
+          </Link>
+        ))}
+      </footer>
+    </Context.Provider>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <HashRouter>
+    <App />
+  </HashRouter>,
+);
+
+function needsLoginPath(hash: string) {
+  return ["#/edit", "#/profile", "#/box", "#/saved", "#/alerts"].some((x) =>
+    hash.startsWith(x),
+  );
+}
+import { calendar } from "./calendar";
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker
+    .register("/sw.js")
+    .catch(() => console.warn("Offline-Seite nicht verfügbar"));

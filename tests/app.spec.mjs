@@ -1,0 +1,154 @@
+import { test, expect, webkit } from "@playwright/test";
+import { readFileSync, mkdirSync } from "node:fs";
+const base = "http://127.0.0.1:5187";
+const click = async (p, name) =>
+  p.getByText(name, { exact: true }).first().click();
+async function login(browser, name) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  p.on("dialog", (d) => d.accept());
+  p.on("pageerror", (e) => console.error(e.message));
+  await p.goto(base + "/#/login");
+  await p.getByLabel("E-Mail").fill(name + "@demo.test");
+  await p
+    .getByLabel("Passwort", { exact: true })
+    .fill(readFileSync(".local/5187.txt", "utf8"));
+  await p.locator("form button.primary").click();
+  await p.locator("article").first().waitFor();
+  return p;
+}
+async function snap(p, name) {
+  await p.evaluate(async () => {
+    await document.fonts.ready;
+    window.scrollTo(0, 0);
+  });
+  await p.waitForTimeout(320);
+  await p.screenshot({ path: "docs/screenshots/" + name + ".png" });
+  expect(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBe(true);
+}
+test("Tausch und Schenkung", async ({ browser }) => {
+  mkdirSync("docs/screenshots", { recursive: true });
+  const l = await login(browser, "lukas"),
+    e = await login(browser, "elena");
+  await snap(l, "01-feed");
+  await l.setViewportSize({ width: 1440, height: 900 });
+  await snap(l, "06-desktop");
+  await l.setViewportSize({ width: 390, height: 844 });
+  await l.getByLabel("Suche").fill("Wanderrucksack");
+  await expect(l.locator("article")).toHaveCount(1);
+  await click(l, "Camping-Rucksack 45 l");
+  await snap(l, "02-rucksack");
+  await click(l, "Tausch anfragen");
+  await click(l, "Anfrage senden");
+  await expect(l.locator("h1")).toHaveText("Offen");
+  await click(e, "Postfach");
+  await click(e, "Camping-Rucksack 45 l");
+  for (const t of [
+    "Holzspielzeug",
+    "Der kleine Wal",
+    "Fuchs im Herbst",
+    "Bär im Wald",
+  ])
+    await click(e, t);
+  await snap(e, "03-auswahl");
+  await click(e, "Verbindlichen Vorschlag senden");
+  await expect(l.locator("h1")).toHaveText("Tauschvorschlag");
+  await snap(l, "04-bestaetigen");
+  await l.setViewportSize({ width: 1440, height: 900 });
+  await snap(l, "07-tausch");
+  await l.setViewportSize({ width: 390, height: 844 });
+  await click(l, "Tausch bestätigen");
+  await expect(e.locator("h1")).toHaveText("Match bestätigt");
+  async function msg(p, t) {
+    await p.getByLabel("Nachricht", { exact: true }).fill(t);
+    await p.getByLabel("Senden", { exact: true }).click();
+  }
+  await msg(e, "Passt dir Samstag um 10 Uhr auf dem Wochenmarkt in Luzern?");
+  await l.locator(".log p").first().waitFor();
+  await msg(l, "Ja, ich bringe das Holzspielzeug und die drei Bücher mit.");
+  await click(e, "Treffpunkt vorschlagen");
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + ((6 - date.getUTCDay() + 7) % 7 || 7));
+  await e.locator("[name=place]").fill("Wochenmarkt in Luzern");
+  await e
+    .locator("[name=time]")
+    .fill(date.toISOString().slice(0, 10) + "T10:00");
+  await click(e, "Vorschlagen");
+  await click(l, "Termin bestätigen");
+  await l.getByText("Termin bestätigt").waitFor();
+  await snap(l, "05-match-chat");
+  await click(l, "Übergabe erfolgt");
+  await expect(e.locator("h1")).toHaveText("Übergabe ausstehend");
+  await click(e, "Übergabe erfolgt");
+  await click(l, "Bewerten");
+  await expect(l.getByText("Bewerten")).toHaveCount(0);
+  const m = await login(browser, "mia"),
+    s = await login(browser, "sarah");
+  await click(m, "Babykleider-Paket Grösse 56–68");
+  await click(m, "Gratis anfragen");
+  await click(m, "Anfrage senden");
+  await click(s, "Postfach");
+  await click(s, "Babykleider-Paket Grösse 56–68");
+  await click(s, "Person auswählen und verschenken");
+  await click(m, "Übergabe erfolgt");
+  await expect(s.locator("h1")).toHaveText("Übergabe ausstehend");
+  await click(s, "Übergabe erfolgt");
+  await expect(m.locator("h1")).toHaveText("Abgeschlossen");
+});
+for (const engine of ["chromium", "webkit"])
+  test(engine + " Gast", async ({ browser }) => {
+    const b = engine === "webkit" ? await webkit.launch() : browser;
+    for (const [width, height] of [
+      [360, 800],
+      [390, 844],
+      [768, 1024],
+      [1440, 900],
+    ]) {
+      const p = await b.newPage({ viewport: { width, height } });
+      await p.goto(base);
+      await p.locator("article").first().waitFor();
+      expect(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await p.locator("article a").first().click();
+      await p.reload();
+      await p.locator(".detail .primary").click();
+      await expect(p.locator("h1")).toHaveText("Anmelden");
+      await p.close();
+    }
+    if (b !== browser) await b.close();
+  });
+test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
+  const l = await login(browser, "lukas"),
+    s = await login(browser, "sarah");
+  await click(l, "Einstellen");
+  await l.locator("input[type=file]").setInputFiles("public/angebote.png");
+  await l.locator(".thumb img").waitFor();
+  await l.getByLabel("Titel", { exact: true }).fill("Testartikel");
+  await l.getByLabel("Beschreibung").fill("Ein Artikel für den Test");
+  await click(l, "Vorschau");
+  await click(l, "Veröffentlichen");
+  await expect(l.locator("h1")).toHaveText("Testartikel");
+  await click(s, "Testartikel");
+  await click(s, "Nachricht senden");
+  await s.locator("textarea").fill("Wie gross?");
+  await click(s, "Senden");
+  await expect(s.locator("h1")).toHaveText("Rückfrage");
+  await click(l, "Postfach");
+  await click(l, "Chats");
+  await click(l, "Testartikel");
+  await l.getByLabel("Nachricht", { exact: true }).fill("Zehn cm");
+  await l.getByLabel("Senden", { exact: true }).click();
+  await expect(s.locator(".log")).toContainText("Zehn cm");
+  await click(l, "Profil");
+  await click(l, "Testartikel");
+  await click(l, "Pausieren");
+  await click(l, "Veröffentlichen");
+  await click(l, "Löschen");
+  await expect(l.locator("h1")).toHaveText("Lukas");
+  await s.reload();
+  await expect(s.locator(".log")).toContainText("Zehn cm");
+});

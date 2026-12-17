@@ -1,45 +1,143 @@
-import {createServer} from 'vite'
-import {randomBytes,scryptSync} from 'node:crypto'
-import {mkdirSync,writeFileSync} from 'node:fs'
-import {setup,names} from './database.mjs'
-const {db,users,act,add}=await setup()
-const sessions=new Map(), accounts=new Map()
-const port=Number(process.env.DEMO_PORT||5174)
-const random=()=>randomBytes(18).toString('hex')
-const pass='Tr9'+random().slice(0,12)
-const hash=(mail,pw)=>scryptSync(pw,mail,32).toString('hex')
-names.forEach((n,i)=>{const mail=n.toLowerCase()+'@demo.test'; accounts.set(mail,[users[i],hash(mail,pass)])})
-mkdirSync('.local',{recursive:true})
-writeFileSync('.local/'+port+'.txt',pass)
-const vite=await createServer({mode:'demo',server:{host:'127.0.0.1',port,strictPort:true,fs:{deny:['**/.local/**','**/.env*','**/.git/**','**/*.{crt,pem}']}}})
-vite.middlewares.use('/api',async(req,res)=>{
- res.setHeader('content-type','application/json')
- res.setHeader('cache-control','no-store')
- try{
- if(req.method!=='POST'||req.headers.origin!=='http://127.0.0.1:'+port||req.headers['content-type']!=='application/json')throw Error('Nur lokal')
- let raw='';req.setEncoding('utf8');for await(const part of req){raw+=part;if(raw.length>3000000)throw Error('Datei zu gross')}
- const {op,p}=JSON.parse(raw)
- const sid=req.headers.cookie?.match(new RegExp('tr'+port+'=([a-f0-9]+)'))?.[1]
- let uid=sessions.get(sid)
- if(op==='logout'){sessions.delete(sid);uid=null}
- if(op==='login'||op==='signup'){
- const {email,password,name,terms}=p
- if(op==='signup'){
- if(!terms||!email.includes('@')||accounts.has(email)||password.length<10||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/[0-9]/.test(password))throw Error('Registrierung prüfen')
- accounts.set(email,[await add(name),hash(email,password)])}
- const row=accounts.get(email)
- if(!row||row[1]!==hash(email,password))throw Error('Anmeldung prüfen')
- uid=row[0];const token=random();sessions.set(token,uid);res.setHeader('Set-Cookie','tr'+port+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400')
- }
- if(op==='upload'&&uid&&/^data:image\/webp;base64,UklGR/.test(p.data)&&p.data.length<2796200){
- const path=uid+'/'+random()
- await db.query("insert into storage.objects values ('photos',$1,$2)",[path,p.data]);res.end(JSON.stringify(path));return}
- if(op==='remove'&&uid){await db.query('delete from storage.objects where name=$1 and split_part(name,\'/\',1)=$2 and not exists(select from market.items where $1=any(pics) and state<>\'Gelöscht\')',[p.path,uid]);res.end('true');return}
- const data=await act(uid,['login','signup','logout'].includes(op)?'read':op,p)
- const paths=[...(data.items||[]).flatMap(i=>i.pics),...(data.people||[]).map(i=>i.avatar)]
- data.media=Object.fromEntries((await db.query("select name,data from storage.objects where name=any($1::text[]) or split_part(name,'/',1)=$2",[paths,uid||''])).rows.map(r=>[r.name,r.data]))
- res.end(JSON.stringify(data))
- }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e.code==='P0001'||!e.code?e.message:'Eingaben prüfen. Vielleicht gibt es diesen Eintrag schon.'}))}
-})
-await vite.listen()
-vite.printUrls()
+import { createServer } from "vite";
+import { randomBytes, scryptSync } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { setup, names } from "./database.mjs";
+const { db, users, act, add } = await setup();
+const sessions = new Map(),
+  accounts = new Map();
+const port = Number(process.env.DEMO_PORT || 5174);
+const random = () => randomBytes(18).toString("hex");
+const pass = "Tr9" + random().slice(0, 12);
+const hash = (mail, pw) => scryptSync(pw, mail, 32).toString("hex");
+names.forEach((n, i) => {
+  const mail = n.toLowerCase() + "@demo.test";
+  accounts.set(mail, [users[i], hash(mail, pass)]);
+});
+mkdirSync(".local", { recursive: true });
+writeFileSync(".local/" + port + ".txt", pass);
+const vite = await createServer({
+  mode: "demo",
+  plugins: [
+    {
+      name: "local-api",
+      configureServer(server) {
+        server.middlewares.use("/api", api);
+      },
+    },
+  ],
+  server: {
+    host: "127.0.0.1",
+    port,
+    strictPort: true,
+    fs: { deny: ["**/.local/**", "**/.env*", "**/.git/**", "**/*.{crt,pem}"] },
+  },
+});
+async function api(req, res) {
+  res.setHeader("content-type", "application/json");
+  res.setHeader("cache-control", "no-store");
+  try {
+    if (
+      req.method !== "POST" ||
+      req.headers.origin !== "http://127.0.0.1:" + port ||
+      req.headers["content-type"] !== "application/json"
+    )
+      throw Error("Nur lokal");
+    let raw = "";
+    req.setEncoding("utf8");
+    for await (const part of req) {
+      raw += part;
+      if (raw.length > 3000000) throw Error("Datei zu gross");
+    }
+    const { op, p } = JSON.parse(raw);
+    const sid = req.headers.cookie?.match(
+      new RegExp("tr" + port + "=([a-f0-9]+)"),
+    )?.[1];
+    let uid = sessions.get(sid);
+    if (op === "logout") {
+      sessions.delete(sid);
+      uid = null;
+    }
+    if (op === "login" || op === "signup") {
+      const { email, password, name, terms } = p;
+      if (op === "signup") {
+        if (
+          !terms ||
+          !email.includes("@") ||
+          accounts.has(email) ||
+          password.length < 10 ||
+          !/[A-Z]/.test(password) ||
+          !/[a-z]/.test(password) ||
+          !/[0-9]/.test(password)
+        )
+          throw Error("Registrierung prüfen");
+        accounts.set(email, [await add(name), hash(email, password)]);
+      }
+      const row = accounts.get(email);
+      if (!row || row[1] !== hash(email, password))
+        throw Error("Anmeldung prüfen");
+      uid = row[0];
+      const token = random();
+      sessions.set(token, uid);
+      res.setHeader(
+        "Set-Cookie",
+        "tr" +
+          port +
+          "=" +
+          token +
+          "; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400",
+      );
+    }
+    if (
+      op === "upload" &&
+      uid &&
+      /^data:image\/webp;base64,UklGR/.test(p.data) &&
+      p.data.length < 2796200
+    ) {
+      const path = uid + "/" + random();
+      await db.query("insert into storage.objects values ('photos',$1,$2)", [
+        path,
+        p.data,
+      ]);
+      res.end(JSON.stringify(path));
+      return;
+    }
+    if (op === "remove" && uid) {
+      await db.query(
+        "delete from storage.objects where name=$1 and split_part(name,'/',1)=$2 and not exists(select from market.items where $1=any(pics) and state<>'Gelöscht')",
+        [p.path, uid],
+      );
+      res.end("true");
+      return;
+    }
+    const data = await act(
+      uid,
+      ["login", "signup", "logout"].includes(op) ? "read" : op,
+      p,
+    );
+    const paths = [
+      ...(data.items || []).flatMap((i) => i.pics),
+      ...(data.people || []).map((i) => i.avatar),
+    ];
+    data.media = Object.fromEntries(
+      (
+        await db.query(
+          "select name,data from storage.objects where name=any($1::text[]) or split_part(name,'/',1)=$2",
+          [paths, uid || ""],
+        )
+      ).rows.map((r) => [r.name, r.data]),
+    );
+    res.end(JSON.stringify(data));
+  } catch (e) {
+    res.statusCode = 400;
+    res.end(
+      JSON.stringify({
+        error:
+          e.code === "P0001" || !e.code
+            ? e.message
+            : "Eingaben prüfen. Vielleicht gibt es diesen Eintrag schon.",
+      }),
+    );
+  }
+}
+await vite.listen();
+vite.printUrls();

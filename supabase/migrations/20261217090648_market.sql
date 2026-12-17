@@ -47,10 +47,11 @@ begin
  update members set active=now() where id=u;
  if not found then raise exception 'Profil fehlt';end if;
  if op='profile' then
- if length(p->>'bio')>400 or length(p->>'interests')>200 or length(p->>'town')>60 or (coalesce(p->>'avatar','')<>'' and split_part(p->>'avatar','/',1)<>u::text) then raise exception 'Profil prüfen';end if;
+ if (coalesce(p->>'avatar','')<>'' and not exists(select from storage.objects where bucket_id='photos' and name=p->>'avatar')) or length(p->>'bio')>400 or length(p->>'interests')>200 or length(p->>'town')>60 or (coalesce(p->>'avatar','')<>'' and split_part(p->>'avatar','/',1)<>u::text) then raise exception 'Profil prüfen';end if;
  update members set name=p->>'name',town=p->>'town',bio=p->>'bio',interests=p->>'interests',avatar=p->>'avatar' where id=u;
  elsif op='pref' and p->>'kind' in ('heart','block','search','draft') and length(p::text)<50000 then
  delete from prefs where owner=u and kind=p->>'kind' and key=p->>'key';
+ if p?'val' and p->>'kind'='draft' and (jsonb_typeof(p->'val'->'pics') is distinct from 'array' or exists(select from jsonb_array_elements_text(p->'val'->'pics') h where split_part(h,'/',1)<>u::text)) then raise exception 'Fotos prüfen';end if;
  if p?'val' then insert into prefs values(u,p->>'kind',p->>'key',p->'val');end if;
  elsif op='seen' then update public.alerts set seen=true where recipient=u and (p->>'link' is null or link=p->>'link');
  elsif op='report' and length(trim(p->>'body')) between 1 and 500 then insert into reports values(u,left(p->>'subject',150),p->>'body',now());
@@ -77,7 +78,7 @@ begin
  result:=i.id;
  if k is null then
  for f in select owner,val,key from prefs where kind='search' and owner<>u and val->>'paused' is distinct from 'true' loop
- if position(lower(coalesce(f.val->>'q','')) in lower(i.title||' '||i.body))>0 and coalesce(f.val->>'cat','') in ('',i.category) and coalesce(f.val->>'quality','') in ('',i.quality) and coalesce(f.val->>'mode','') in ('',case when i.gift then 'Gratis' else 'Tauschen' end) and (coalesce(f.val->>'town','')='' or km(f.val->>'town',i.town)<=coalesce(nullif(f.val->>'radius','')::int,0)) then
+ if position(lower(coalesce(f.val->>'q','')) in lower(i.title||' '||i.body))>0 and coalesce(f.val->>'cat','') in ('',i.category) and coalesce(f.val->>'quality','') in ('',i.quality) and coalesce(f.val->>'mode','') in ('',case when i.gift then 'Gratis' else 'Tauschen' end) and (coalesce(f.val->>'town','')='' or km(f.val->>'town',i.town)<=case when f.val->>'radius' in ('5','10','25','50') then (f.val->>'radius')::int else 0 end) then
  insert into public.alerts(recipient,link,body,dedup) values(f.owner,'/item/'||i.id,'Neuer Treffer · '||i.title,f.owner::text||i.id::text) on conflict do nothing; end if;
  end loop;end if;
  else
@@ -131,7 +132,7 @@ begin
  'messages',(select jsonb_agg(m order by m.id) from messages m join deals z on z.id=m.deal where u in(z.a,z.b)),
  'prefs',(select jsonb_agg(r) from prefs r where owner=u),
  'alerts',(select jsonb_agg(r order by id desc) from public.alerts r where recipient=u),
- 'reviews',(select jsonb_agg(jsonb_build_object('target',target,'stars',stars,'body',body,'own',case when author=u then deal end)) from reviews));
+ 'reviews',(select jsonb_agg(jsonb_build_object('key',md5(deal::text||author::text),'target',target,'stars',stars,'body',body,'own',case when author=u then deal end)) from reviews));
 end $$;
 reset search_path;
 revoke all on all functions in schema market from public,anon,authenticated;

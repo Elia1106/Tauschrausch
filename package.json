@@ -1,1 +1,30 @@
-{"name":"tauschrausch","private":true,"type":"module","scripts":{"dev":"vite","demo":"node demo/server.mjs","build":"tsc && vite build","lint":"biome lint src","test":"node --test tests/*.test.mjs","e2e":"playwright test"},"dependencies":{"@biomejs/biome":"2.6.11","@electric-sql/pglite":"0.6.3","@fontsource-variable/manrope":"5.3.2","@phosphor-icons/web":"2.1.2","@playwright/test":"1.66.0","@supabase/supabase-js":"2.120.1","@types/react":"19.3.4","@types/react-dom":"19.3.0","prettier":"3.10.3","react":"19.3.1","react-dom":"19.3.1","react-router-dom":"7.18.8","supabase":"3.6.0","typescript":"7.0.2","vite":"8.4.4"}}
+{
+  "name": "tauschrausch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "demo": "node demo/server.mjs",
+    "build": "tsc && vite build",
+    "lint": "biome lint src",
+    "test": "node --test tests/*.test.mjs",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@electric-sql/pglite": "0.6.3",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@phosphor-icons/web": "2.1.2",
+    "@playwright/test": "1.66.0",
+    "@supabase/supabase-js": "2.120.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.8",
+    "supabase": "3.6.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  }
+}

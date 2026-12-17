@@ -1,0 +1,37 @@
+# Wie der Tausch funktioniert
+
+React zeigt Daten und sendet Aktionen. Im normalen Betrieb ermittelt PostgreSQL die Person über auth.uid() aus der Supabase-Sitzung. Die öffentliche Funktion market_action läuft mit Aufruferrechten. Sie delegiert an eine eng definierte Funktion im privaten Schema market mit festem Suchpfad. Die Funktion prüft Identität, Eigentum, Rolle, Zustand und Version selbst, da sie als Eigentümer RLS umgehen kann. Direkte Tabellenrechte im privaten Schema sind nicht vorgesehen. Das Schema darf nicht als Data API exponiert werden.
+
+| Daten | Gast | Eigentümer | Beteiligte | Dritte |
+|---|---|---|---|---|
+| Öffentliches Profil, Bewertung und freie Inserate | lesen | eigene ändern | lesen | lesen |
+| Favoriten, Suchaufträge, Entwürfe | nein | lesen und ändern | nein | nein |
+| Hochgeladene Fotos | veröffentlichte lesen | hochladen und unbenutzte löschen | auch vereinbarte sehen | wie Gast |
+| deals, messages, Termin | nein | nur als Partei | nach Status | nein |
+| history und reports | nein | Meldung einreichen | Meldung einreichen | kein Lesen |
+| public.alerts | nein | eigene lesen und markieren | nur eigene | nein |
+
+members enthält die öffentlichen Felder und separat ausgeblendete Zustimmungs- und Aktivitätsdaten. Ein Trigger erstellt das Profil bereits beim Eintrag in auth.users. items enthält die geordneten Pfade der Fotos. Das erste ist das Titelbild. Ein Deal verweist auf ein Hauptinserat und speichert die ausgewählten UUIDs im Paket. Die Zuordnung wird in der Funktion geprüft. history protokolliert Versionswechsel. reviews erlaubt eine Bewertung je Autor und Deal. prefs trennt private Einträge nach Besitzer und Art. Die Teilnehmer-ID des Anfragenden heisst a, die der anbietenden Person b.
+
+| Ausgang | Aktion und Rolle | Ergebnis |
+|---|---|---|
+| verfügbar | a stellt eine Frage | Rückfrage, separater Verlauf |
+| verfügbar | a fragt an | Offen, bei Gratis verbindliche Übernahmezusage |
+| Offen oder Änderung | b wählt freie Artikel von a | Vorschlag mit Paket und neuer Version |
+| Vorschlag | a bittet um Änderung | Änderung, Auswahl zurückgesetzt |
+| Vorschlag | a bestätigt diese Version | Match bestätigt |
+| Offen bei Gratis | b wählt a aus | Match bestätigt |
+| vor Match | a zieht zurück oder b lehnt ab, a darf Vorschlag ablehnen | Zurückgezogen oder Abgelehnt |
+| Angebot geändert oder anderweitig vergeben | Server prüft Überschneidung | Nicht mehr verfügbar |
+| Match bestätigt | eine Seite schlägt Termin vor, andere bestätigt | Termin in derselben Vereinbarung, neue Version |
+| Match bestätigt | eine Seite storniert | Storniert, Paket wieder frei |
+| Match bestätigt | eine Seite bestätigt Übergabe | Übergabe ausstehend |
+| Übergabe ausstehend | andere Seite bestätigt | Abgeschlossen, Bewertung möglich |
+
+Lukas fragt den Rucksack an. Elena wählt vier Artikel. Die erste Zustimmung ist mit Paket und Zeitpunkt protokolliert. Erst die Bestätigung der aktuellen Version reserviert alles. Für das Schulprojekt serialisiert eine transaktionsgebundene Advisory-Sperre sämtliche Schreibaktionen. Die Funktion sperrt zusätzlich die fünf Zeilen sortiert nach UUID, zählt die verfügbaren Artikel mit den richtigen Eigentümern und ändert deren Status zusammen. Konkurrierende Vorschläge verlieren in derselben Transaktion ihre Gültigkeit. Ein Fehler rollt auch die Hinweise zurück. Ein zweiter Versuch trifft auf einen neuen Status oder eine andere Version. Der Deal selbst ist die eindeutige Chat-ID. Eine Rückfrage hat eine andere ID und erlaubt keinen Termin.
+
+Realtime meldet neue Hinweise nur über public.alerts mit einer Empfänger-Policy. Die Anwendung liest den gefilterten Stand erneut, auch periodisch nach Verbindungsunterbrüchen. Die lokale Demo aktualisiert per Polling. Der Feed lädt den gesamten sichtbaren Bestand und zeigt ihn in Zwölfergruppen. Das ist für eine Schulvorführung gedacht. Bei grossen Beständen sind serverseitige Pagination, kleinere Abfragen und feinere Sperren erforderlich.
+
+Die sechs Ortsmittelpunkte sind gerundete Näherungen für Luzern, Kriens, Ebikon, Emmenbrücke, Horw und Sursee. Entfernungen sind Luftlinien mit 111 km pro Breitengrad und rund 76 km pro Längengrad. Vor einer Freigabe die Koordinaten gegen ein amtliches Ortsverzeichnis abgleichen. Es gibt keine Standortabfrage.
+
+Die Demo startet PGlite im Arbeitsspeicher und setzt die Testidentität innerhalb jeder Transaktion aus einer serverseitigen Cookie-Sitzung. Sie führt den Kern der Migration mit simulierten Auth- und Storage-Tabellen aus. Der Teil nach dem Kommentar Supabase services wird ausschliesslich in Supabase benötigt. Damit testet die Demo keine Supabase-Token, Zustellung, Storage-Policies oder Realtime-Kanäle.
