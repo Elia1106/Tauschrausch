@@ -1,0 +1,24 @@
+# Testprotokoll vom 17.12.2026
+
+Die [Matrix](anforderungen.md) enthält den Stand jeder Abnahme-ID. Getestet wurde unter Windows mit Node 26.13, Supabase CLI 3.6.0, Supabase JS 2.120.1 und Playwright 1.66.0.
+
+|Befehl|Ergebnis und Nachweis|
+|---|---|
+|npm.cmd run build|Bestanden. Strict TypeScript und Vite. Hinweise von React Router zu use client beim Bundeln.|
+|npm.cmd run lint|Keine Fehler. 13 Warnungen zu CSS-Reihenfolge und Non-null-Zugriffen sowie 34 Hinweise.|
+|npm.cmd test|Drei PostgreSQL-Tests in tests/market.test.mjs bestanden. Je Test eine leere Datenbank und Neuaufbau des SQL-Kerns.|
+|node --test tests/inactivity.test.mjs|Zusätzlicher Unit-Test bestanden. Vorwarnung, Schonfrist, Reaktivierung, Schutz und Prüfstatus mit fiktiven Fristen.|
+|npm.cmd run e2e|Vier Tests aus tests/app.spec.mjs bestanden. Tausch und Schenkung mit getrennten Chromium-Kontexten, zwei Gasttests und Inserat mit Rückfrage.|
+|npm.cmd run e2e -- tests/account.spec.mjs|Zusätzlicher fünfter Browserfall bestanden. Registrierung aus Artikelansicht, Ablehnung zweier schwacher Passwörter direkt durch den Demo-Endpunkt, Rückkehr, Filter, Reload, Merkliste, Entwurf und Logout.|
+|node --env-file=.env.local tests/auth.mjs|Nicht ausgeführt. Erfordert lokale Supabase-Instanz und öffentlichen Testschlüssel. Der Test ruft signUp direkt auf und erwartet weak_password oder ein neues gültiges Testkonto.|
+|npm.cmd run demo|Gestartet. Startseite auf 127.0.0.1:5174 mit HTTP 200 bestätigt.|
+
+Die Gasttests prüfen Feedbreite, Detail-Reload und Auth-Schranke in Chromium und WebKit mit 360 × 800, 390 × 844, 768 × 1024 und 1440 × 900. Die fünf Handy- und zwei Desktopbilder wurden visuell geprüft. Keine echte Smartphone-Hardware. Die erste Auswahlaufnahme war abgeschnitten und wurde korrigiert. Nach dem ersten fehlgeschlagenen Import und der leeren API-Antwort bestanden Build und Browserläufe.
+
+Der SQL-Test ruft die Funktion unter anon beziehungsweise authenticated mit serverseitiger Testidentität auf. Er lehnt unter anderem Selbstanfrage, doppelte Gegenartikel, Bestätigung durch die falsche Person, veraltete Versionen, Fremdzugriff und zweite Übergabe durch dieselbe Person ab. Zwei gleichzeitig eingereichte Bestätigungen hinterlassen genau einen Gewinner und 15 von 20 freien Artikeln. PGlite führt die Transaktionen nacheinander aus. Ein Lasttest mit unabhängigen PostgreSQL-Verbindungen steht aus. Ein weiterer Test bestätigt genau einen Suchtreffer, keine Eigenmeldung, fremde Bildzuordnung abgelehnt und ungültige Anfrage nach Bearbeitung.
+
+## Noch zu prüfen
+
+Docker und Supabase-Anmeldung fehlten. Keine gehosteten Daten verändert. Nach Einrichtung die Migration im isolierten Supabase-Testprojekt ausführen. Mit zwei Konten und einem dritten Leser die Demo wiederholen, private Entwürfe und Fotos als Gast prüfen, getrennte Realtime-Sitzungen und erneuten Verbindungsaufbau testen. Nach Passwortänderung das alte Passwort abweisen lassen. Im Dashboard Free-Plan, eu-central-2, Mailversand und Auth-Regeln protokollieren. Keine erfolgreiche Supabase-Prüfung aus der lokalen Demo ableiten.
+
+Weitere Grenzen sind der vollständige Datenabruf pro Aktualisierung, die begrenzte Ortsauswahl und mögliche ungenutzte Fotos nach abgebrochenen Uploads oder ersetzt gebliebenen Profilbildern. Eine automatische Bereinigung braucht einen Abgleich mit Entwürfen, abgeschlossenen Vorgängen und Profilen. Der Inaktivitäts-Probelauf greift auf keine Konten zu. Externe Hinweise würden gesonderte Opt-ins, einen Zustelldienst, Push-Schlüssel und serverseitige Auslieferung benötigen. Social-Logins erfordern Anbieterregistrierung und Redirect-URLs. Es sind keine externen Kanäle aktiviert.
