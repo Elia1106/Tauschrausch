@@ -1,7 +1,18 @@
 import { createClient } from "@supabase/supabase-js";
 export const demo = import.meta.env.MODE === "demo";
-const url = import.meta.env.VITE_SUPABASE_URL,
-  key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+// Public browser configuration for the school deployment only.
+// Keep local tests and other deployments isolated from real accounts.
+const configuredUrl = import.meta.env.VITE_SUPABASE_URL;
+const configuredKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const useZurich =
+  import.meta.env.PROD &&
+  window.location.origin === "https://tauschrausch-production.up.railway.app" &&
+  !configuredUrl &&
+  !configuredKey;
+const url = useZurich ? "https://nufndpkelbpgeofqpmiy.supabase.co" : configuredUrl;
+const key = useZurich
+  ? "sb_publishable_kfhuQdHioc8smIRjDG1pGA_xvMzTEwr"
+  : configuredKey;
 export const sb = !demo && url && key ? createClient(url, key) : null;
 export type Item = {
   id: string;

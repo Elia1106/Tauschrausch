@@ -1,10 +1,10 @@
 # Anforderungsmatrix
 
-Alle Ergebnisse beziehen sich auf die isolierte lokale Demo. Die Test-IDs folgen dem Auftrag. PGlite, die vierte Person Mia, die sechs Orte und die globale Schreibsperre sind eigene Umsetzungsentscheidungen.
+Die Funktionstests beziehen sich auf die isolierte lokale Demo. Den späteren Cloud-Test dokumentiert das Testprotokoll. Die Test-IDs folgen dem Auftrag. PGlite, die vierte Person Mia, die sechs Orte und die globale Schreibsperre sind eigene Umsetzungsentscheidungen.
 
 |Vorgabe|Herkunft|Priorität|Umsetzung|Test-ID|Ergebnis|Offen|
 |---|---|---|---|---|---|---|
-|Region und Backend|Technik|A|Supabase-Migration, Demo mit PostgreSQL|Infra|teilweise|Free-Plan, eu-central-2 und Dienste im Projekt belegen|
+|Region und Backend|Technik|A|Supabase-Migration, Demo mit PostgreSQL|Infra|teilweise|Free und eu-central-2 bestätigt, Geräteprüfung offen|
 |Gäste|MVP|A|Feed, Auth-Schranke, Rückkehr|A01|lokal bestanden|echte Auth-Sitzung|
 |Passwort|Technik|A|Checkliste, CLI-Konfiguration, Demo-Server|A02|teilweise|Auth-Test ausführen|
 |Konto|MVP|A|Registrierung, Sitzung, Logout, Reset|A03|teilweise|E-Mail, Neustart und Recovery|
@@ -26,4 +26,3 @@ Alle Ergebnisse beziehen sich auf die isolierte lokale Demo. Die Test-IDs folgen
 |PWA und Kalender|Erweiterung|C|Manifest, Offline-Seite, ICS|C01|implementiert|Installation und Kalenderimport prüfen|
 |Inaktivität|Erweiterung|C|reiner Fristen-Probelauf|C02|lokal geprüft|Fristenfreigabe, Zustellung, Anonymisierung|
 |Externe Kanäle und Anbieter|Erweiterung|C|ausgeblendet|C03|offen|Push, Mail, Social-Logins, private Chatbilder und Moderationsansicht|
-
