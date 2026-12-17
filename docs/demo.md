@@ -10,7 +10,7 @@ Mit npm run demo frisch starten. Zwei verschiedene Browser oder ein normales und
 
 [Feed](screenshots/01-feed.png) · [Detail](screenshots/02-rucksack.png) · [Auswahl](screenshots/03-auswahl.png) · [Bestätigung](screenshots/04-bestaetigen.png) · [Chat](screenshots/05-match-chat.png) · [Desktop](screenshots/06-desktop.png) · [Tauschübersicht](screenshots/07-tausch.png)
 
-Die Startseite beginnt direkt mit «Entdecken», Suche und Inseraten. Der ausgeblendete Hero lässt sich bei Bedarf mit `VITE_SHOW_HERO=true` beim nächsten Build wieder einblenden. Die 20 Fotos in public/angebote.png wurden für das Projekt mit OpenAI Imagegen als zusammenhängendes Raster generiert. Die App zeigt die einzelnen Bildbereiche per CSS. Die Konten und Artikel sind fiktiv. Die Ortswahl schlägt beim Tippen Ortschaften und Postleitzahlen aus dem amtlichen Verzeichnis von swisstopo vor.
+Die Startseite zeigt den Hero mit den Bereichen «Tauschen» und «Verschenken». «Angebote entdecken» führt zur Suche und den Inseraten. Mit `VITE_SHOW_HERO=false` lässt sich der Hero beim nächsten Build ausblenden. Die 20 Fotos in public/angebote.png wurden für das Projekt mit OpenAI Imagegen als zusammenhängendes Raster generiert. Die App zeigt die einzelnen Bildbereiche per CSS. Die Konten und Artikel sind fiktiv. Die Ortswahl schlägt beim Tippen Ortschaften und Postleitzahlen aus dem amtlichen Verzeichnis von swisstopo vor.
 
 ## Inaktivität vorführen
 

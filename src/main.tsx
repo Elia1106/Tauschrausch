@@ -178,7 +178,7 @@ function jumpToMarket() {
       : "smooth",
   });
 }
-const showHero = import.meta.env.VITE_SHOW_HERO === "true";
+const showHero = import.meta.env.VITE_SHOW_HERO !== "false";
 function Hero({ browse }: { browse: (gift: boolean) => void }) {
   const { data } = useApp();
   const [gift, mode] = useState(false),
