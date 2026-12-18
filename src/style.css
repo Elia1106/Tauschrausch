@@ -1172,7 +1172,7 @@ footer.wrap {
   position: relative;
   z-index: 1;
 }
-@media (pointer: coarse) {
+@media (max-width: 650px) and (pointer: coarse) and (not (any-pointer: fine)) {
   .swipe-tip {
     display: block;
     margin-bottom: 12px;
