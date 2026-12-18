@@ -70,3 +70,85 @@ document.querySelector("#play").addEventListener("click", () => {
 });
 for (const v of [film, reel])
   v.addEventListener("play", () => (v === film ? reel : film).pause());
+
+// Keep the video and its return button together, even in browser fullscreen.
+const viewer = document.querySelector("#viewer");
+const screenPanel = viewer.querySelector(".screen-panel");
+const player = viewer.querySelector("video");
+const backButton = viewer.querySelector(".video-back");
+const expandButton = viewer.querySelector(".video-expand");
+let originVideo;
+
+function expandViewer() {
+  screenPanel.requestFullscreen?.().catch(() => {
+    // The dialog already fills the viewport when fullscreen is unavailable.
+    expandButton.hidden = true;
+  });
+}
+
+function openViewer(link, source, fullscreen = false) {
+  film.pause();
+  reel.pause();
+  originVideo = source;
+  player.src = link.href;
+  player.setAttribute("aria-label", source?.getAttribute("aria-label") || "Kurzfassung");
+  if (source) {
+    player.currentTime = source.ended ? 0 : source.currentTime;
+    player.muted = source.muted;
+    player.volume = source.volume;
+    player.playbackRate = source.playbackRate;
+  } else {
+    player.muted = false;
+    player.playbackRate = 1;
+  }
+  expandButton.hidden = !document.fullscreenEnabled;
+  viewer.showModal();
+  if (fullscreen && document.fullscreenEnabled) expandViewer();
+  player.play().catch(() => { /* Native controls remain available. */ });
+}
+
+function closeViewer() {
+  if (document.fullscreenElement === screenPanel) {
+    document.exitFullscreen().catch(() => {});
+  }
+  player.pause();
+  if (originVideo && player.readyState) {
+    originVideo.currentTime = player.currentTime;
+    originVideo.muted = player.muted;
+    originVideo.volume = player.volume;
+    originVideo.playbackRate = player.playbackRate;
+  }
+  player.removeAttribute("src");
+  player.load();
+  viewer.close();
+}
+
+if (viewer.showModal) {
+  for (const link of document.querySelectorAll(".movies a.textlink")) {
+    const video = link.closest("article").querySelector("video");
+    const source = video.querySelector("source").src === link.href ? video : null;
+    link.setAttribute("aria-haspopup", "dialog");
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openViewer(link, source);
+    });
+    if (!source) continue;
+    const frame = document.createElement("div");
+    frame.className = "video-frame";
+    const expand = expandButton.cloneNode(true);
+    expand.addEventListener("click", () => openViewer(link, video, true));
+    video.setAttribute("controlslist", "nofullscreen");
+    video.before(frame);
+    frame.append(video, expand);
+  }
+  expandButton.addEventListener("click", expandViewer);
+  backButton.addEventListener("click", closeViewer);
+  viewer.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeViewer();
+  });
+  document.addEventListener("fullscreenchange", () => {
+    expandButton.hidden = !document.fullscreenEnabled || !!document.fullscreenElement;
+  });
+}
