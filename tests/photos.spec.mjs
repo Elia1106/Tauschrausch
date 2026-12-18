@@ -118,7 +118,7 @@ for (const engine of ["Chromium", "WebKit"]) {
         await page.getByText("Nach vorn", { exact: true }).last().click();
         await page
           .locator(".thumb button")
-          .filter({ hasText: "Entfernen" })
+          .and(page.getByRole("button", { name: /Bild .* entfernen/ }))
           .first()
           .click();
         await expect(file).toBeEnabled();
@@ -172,4 +172,33 @@ test("25 MB inklusive, 2560 px, PNG und WebP ohne native Kodierung", async ({
     error: expect.stringContaining("25 MB"),
   });
   expect(result.size).toBeLessThanOrEqual(2_000_000);
+});
+
+test("Fotokacheln, Mehrfachauswahl und Titelbild per Drag & Drop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await editor(page);
+  await expect(page.locator(".photo-add")).toHaveCount(6);
+  await page.evaluate(() => document.fonts.ready);
+  await page
+    .locator("section")
+    .first()
+    .screenshot({ path: ".local/galerie-desktop.png" });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.screenshot({ path: ".local/galerie-mobil.png" });
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Titelbild auswählen" }).click();
+  await (
+    await chooser
+  ).setFiles(["public/angebote.png", "public/icon-192.png"]);
+  const pics = page.locator(".thumb img");
+  await expect(pics).toHaveCount(2, { timeout: 20000 });
+  await expect(page.locator(".photo-add")).toHaveCount(4);
+  const second = await pics.nth(1).getAttribute("src");
+  await page.screenshot({ path: ".local/galerie-fotos.png" });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  const slots = page.locator(".thumb");
+  await slots.nth(1).dragTo(slots.first());
+  await expect(pics.first()).toHaveAttribute("src", second);
 });

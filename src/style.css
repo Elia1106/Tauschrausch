@@ -688,12 +688,125 @@ dialog::backdrop {
   background: var(--foam);
   font-weight: 850;
 }
-.thumb {
-  width: 100px;
+.photo-picker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
-.thumb button {
+.photo-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 17px;
+}
+.photo-heading span {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.photo-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(7px, 2vw, 12px);
+}
+.photo-slots > * {
+  aspect-ratio: 1;
+  border-radius: clamp(12px, 3vw, 18px);
+  min-width: 0;
+}
+.photo-add {
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  background: #f3f3f3;
+  font-size: 14px;
+}
+.photo-add:hover {
+  background: #e8e8e8;
+  color: #111;
+}
+.photo-add i.ph {
+  font-size: 28px;
+  display: grid;
+  place-items: center;
+}
+.photo-add:first-child i.ph {
+  background: #0a0a0a;
+  color: white;
+  width: clamp(32px, 9vw, 46px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: 24px;
+}
+.photo-picker small {
+  font-size: 13px;
+  font-weight: 450;
+}
+.thumb {
+  position: relative;
+  cursor: grab;
+}
+.thumb[data-target="true"] {
+  outline: 2px solid black;
+  outline-offset: 2px;
+}
+.thumb .photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.thumb button,
+.cover-tag {
+  position: absolute;
+  border-radius: 999px;
+  min-height: 30px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
   font-size: 12px;
-  padding: 3px;
+  font-weight: 650;
+}
+.thumb .remove-photo {
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  background: white;
+  box-shadow: 0 1px 5px #0002;
+}
+.remove-photo i.ph {
+  font-size: 17px;
+}
+.make-cover,
+.cover-tag {
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: white;
+  color: #111;
+}
+.cover-tag,
+.thumb button:hover {
+  background: #111;
+  color: white;
+}
+@media (max-width: 420px) {
+  .thumb button,
+  .cover-tag {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  .photo-add {
+    font-size: 12px;
+  }
+  .photo-picker small {
+    font-size: 12px;
+  }
 }
 .back {
   margin: 10px 0;

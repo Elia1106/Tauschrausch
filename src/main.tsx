@@ -1349,6 +1349,15 @@ function Editor({ id, back }: { id: string; back: string }) {
       Record<string, { preview: string; blob: Blob }>
     >({}),
     [busy, status] = useState<PhotoProgress | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const [target, setTarget] = useState<number | null>(null);
+  function movePhoto(from: number, to: number) {
+    if (busy || from === to || !x.pics[from]) return;
+    const pics = [...x.pics];
+    const [photo] = pics.splice(from, 1);
+    pics.splice(to, 0, photo);
+    change({ pics });
+  }
   const change = (p: Partial<Item>) => set({ ...x, ...p });
   const saveDraft = (v?: Item) =>
     run("pref", { kind: "draft", key: "current", val: v }, () =>
@@ -1416,9 +1425,15 @@ function Editor({ id, back }: { id: string; back: string }) {
             window.scrollTo(0, 0);
           }}
         >
-          <label>
-            Fotos · {x.pics.length}/6
+          <div className="photo-picker" role="group" aria-label="Fotos">
+            <div className="photo-heading">
+              <b>Fotos</b>
+              <span aria-live="polite">{x.pics.length}/6</span>
+            </div>
             <input
+              hidden
+              ref={picker}
+              aria-label="Fotos auswählen"
               type="file"
               multiple
               accept={photoTypes}
@@ -1471,48 +1486,114 @@ function Editor({ id, back }: { id: string; back: string }) {
                 if (errors.length) fail(errors.join(" "));
               }}
             />
-          </label>
-          <small id="photo-hint">{photoHint}</small>
-          <UploadStatus state={busy} />
-          <div className="row">
-            {x.pics.map((p, j) => (
-              <div key={p} className="thumb">
-                <Photo
-                  preview={previews[p]?.preview}
-                  path={p}
-                  title={"Bild " + (j + 1)}
-                />
-                <button
-                  type="button"
-                  disabled={!!busy}
-                  onClick={() =>
-                    change({ pics: [p, ...x.pics.filter((a) => a !== p)] })
-                  }
-                >
-                  {j ? "Nach vorn" : "Titelbild"}
-                </button>
-                <button
-                  type="button"
-                  disabled={!!busy}
-                  onClick={() => {
-                    setPreviews((prev) => {
-                      const copy = { ...prev };
-                      delete copy[p];
-                      return copy;
-                    });
-                    change({ pics: x.pics.filter((a) => a !== p) });
-                    if (!old?.pics.includes(p) && !draft?.pics.includes(p))
-                      remove(p);
+            <div className="photo-slots">
+              {x.pics.map((p, j) => (
+                <div
+                  key={p}
+                  className="thumb"
+                  data-target={target === j}
+                  draggable={!busy}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData(
+                      "application/x-tauschrausch-photo",
+                      p,
+                    );
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(e) => {
+                    if (
+                      e.dataTransfer.types.includes(
+                        "application/x-tauschrausch-photo",
+                      )
+                    ) {
+                      e.preventDefault();
+                      setTarget(j);
+                    }
+                  }}
+                  onDragEnd={() => setTarget(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setTarget(null);
+                    movePhoto(
+                      x.pics.indexOf(
+                        e.dataTransfer.getData(
+                          "application/x-tauschrausch-photo",
+                        ),
+                      ),
+                      j,
+                    );
                   }}
                 >
-                  Entfernen
-                </button>
-              </div>
-            ))}
+                  <Photo
+                    preview={previews[p]?.preview}
+                    path={p}
+                    title={"Bild " + (j + 1)}
+                  />
+                  {j === 0 ? (
+                    <span className="cover-tag">Titelbild</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="make-cover"
+                      disabled={!!busy}
+                      onClick={() => movePhoto(j, 0)}
+                      title="Als Titelbild verwenden"
+                    >
+                      Nach vorn
+                    </button>
+                  )}
+                  <button
+                    className="remove-photo"
+                    aria-label={"Bild " + (j + 1) + " entfernen"}
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() => {
+                      setPreviews((prev) => {
+                        const copy = { ...prev };
+                        delete copy[p];
+                        return copy;
+                      });
+                      change({ pics: x.pics.filter((a) => a !== p) });
+                      if (!old?.pics.includes(p) && !draft?.pics.includes(p))
+                        remove(p);
+                    }}
+                  >
+                    {icon("x")}
+                  </button>
+                </div>
+              ))}
+              {Array.from(
+                { length: Math.max(0, 6 - x.pics.length) },
+                (_, offset) => {
+                  const slot = x.pics.length + offset;
+                  return (
+                    <button
+                      type="button"
+                      key={slot}
+                      className="photo-add"
+                      disabled={!!busy}
+                      aria-label={
+                        slot === 0
+                          ? "Titelbild auswählen"
+                          : "Foto hinzufügen, Platz " + (slot + 1)
+                      }
+                      aria-describedby="photo-hint"
+                      onClick={() => picker.current?.click()}
+                    >
+                      {icon("plus")}
+                      {slot === 0 && <span>Titelbild</span>}
+                    </button>
+                  );
+                },
+              )}
+            </div>
+            <small id="photo-hint">{photoHint}</small>
+            <UploadStatus state={busy} />
           </div>
           <label>
             Titel
             <input
+              placeholder="z. B. Wanderrucksack"
               required
               minLength={2}
               maxLength={80}
