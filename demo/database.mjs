@@ -75,6 +75,9 @@ export async function setup() {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(dir + "20261218081000_listing_conversations.sql", "utf8"),
+  );
   const add = async (name) =>
     (
       await db.query(

@@ -29,6 +29,7 @@ export type Person = {
   avatar: string;
 };
 export type Deal = {
+  last_message?: number | null;
   id: string;
   item: string;
   title: string;

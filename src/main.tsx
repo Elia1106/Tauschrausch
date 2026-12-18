@@ -793,8 +793,27 @@ function splitNotifications(data: Data) {
   return { inbox, unreadChats };
 }
 
-function closedChat(d: Data["deals"][number]) {
-  return d.state === "Abgeschlossen" || d.state === "Storniert";
+// Keep transaction actions tied to their original deal. Only group the chat.
+function conversations(deals: Data["deals"]) {
+  const byListing = new Map<string, Data["deals"][number]>();
+  const ids = new Map<string, string>();
+  const priority = (state: string) => {
+    if (["Match bestätigt", "Übergabe ausstehend"].includes(state)) return 3;
+    if (state === "Rückfrage") return 1;
+    if (["Storniert", "Abgeschlossen"].includes(state)) return 1;
+    return 0;
+  };
+  const key = (d: Data["deals"][number]) => [d.item, d.a, d.b].join("/");
+  for (const d of deals) {
+    if (!priority(d.state)) continue;
+    const prev = byListing.get(key(d));
+    if (!prev || priority(d.state) > priority(prev.state))
+      byListing.set(key(d), d);
+  }
+  for (const d of deals) {
+    if (priority(d.state)) ids.set(d.id, byListing.get(key(d))?.id ?? d.id);
+  }
+  return ids;
 }
 
 function Chats({
@@ -807,6 +826,12 @@ function Chats({
   remove: (id: string) => void;
 }) {
   const { data, me, person } = useApp();
+  const start = useRef<{ x: number; y: number; id: string } | null>(null);
+  const [drag, setDrag] = useState({ id: "", distance: 0 });
+  function resetSwipe() {
+    start.current = null;
+    setDrag({ id: "", distance: 0 });
+  }
   const chats = data.deals.filter(
     (d) =>
       !hiddenIds.has(d.id) &&
@@ -827,13 +852,63 @@ function Chats({
           einem bestätigten Tausch findest du hier auch den Chat zur Übergabe.
         </p>
       )}
+      {!!chats.length && (
+        <small className="swipe-tip">Zum Löschen nach links wischen.</small>
+      )}
       {chats.map((d) => {
         const other = me === d.a ? d.b : d.a;
         const link = "/deal/" + d.id;
         const count = unread.get(link);
+        function confirmRemoval() {
+          if (
+            window.confirm(
+              "Chat zu «" +
+                d.title +
+                "» in diesem Browser löschen? Vereinbarungen und Bewertungen bleiben erhalten. Die andere Person sieht den Verlauf weiterhin. Bei einer neuen Nachricht erscheint der Chat wieder.",
+            )
+          )
+            remove(d.id);
+        }
         return (
-          <div className="chat-row" key={d.id}>
-            <Link className="person" to={link}>
+          <div
+            className="chat-row"
+            key={d.id}
+            onTouchStart={(e) => {
+              if (e.touches.length !== 1) return resetSwipe();
+              const t = e.touches[0];
+              start.current = { x: t.clientX, y: t.clientY, id: d.id };
+            }}
+            onTouchMove={(e) => {
+              const origin = start.current;
+              if (!origin || origin.id !== d.id) return;
+              const t = e.touches[0];
+              const dx = origin.x - t.clientX;
+              if (Math.abs(t.clientY - origin.y) > Math.max(10, dx * 0.65))
+                return resetSwipe();
+              setDrag({ id: d.id, distance: Math.min(110, Math.max(0, dx)) });
+            }}
+            onTouchCancel={resetSwipe}
+            onTouchEnd={(e) => {
+              const origin = start.current;
+              resetSwipe();
+              if (!origin || origin.id !== d.id) return;
+              const t = e.changedTouches[0];
+              const dx = origin.x - t.clientX;
+              if (dx >= 72 && Math.abs(t.clientY - origin.y) < dx * 0.65) {
+                e.preventDefault();
+                confirmRemoval();
+              }
+            }}
+          >
+            <Link
+              className="person"
+              to={link}
+              style={
+                drag.id === d.id
+                  ? { transform: "translateX(-" + drag.distance + "px)" }
+                  : undefined
+              }
+            >
               <Avatar id={other} />
               <div>
                 <b>{person(other)?.name}</b>
@@ -849,26 +924,16 @@ function Chats({
               )}
               {icon("caret-right")}
             </Link>
-            {closedChat(d) && (
-              <button
-                type="button"
-                className="delete-chat"
-                aria-label={"Chat löschen – " + d.title}
-                title="Chat löschen"
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Chat zu «" +
-                        d.title +
-                        "» in diesem Browser löschen? Der Verlauf bleibt für die andere Person und auf anderen Geräten sichtbar. Deine Bewertungen und der Abschluss bleiben erhalten.",
-                    )
-                  )
-                    remove(d.id);
-                }}
-              >
-                {icon("trash")}
-              </button>
-            )}
+
+            <button
+              type="button"
+              className="delete-chat"
+              aria-label={"Chat löschen – " + d.title}
+              title="Chat löschen"
+              onClick={confirmRemoval}
+            >
+              {icon("trash")}
+            </button>
           </div>
         );
       })}
@@ -985,7 +1050,10 @@ function Trade({ d }: { d: Deal }) {
       </div>
     );
   }
-  const msgs = data.messages.filter((x) => x.deal === d.id),
+  const groups = conversations(data.deals);
+  const msgs = data.messages.filter(
+      (x) => (groups.get(x.deal) ?? x.deal) === d.id,
+    ),
     log = useRef<HTMLDivElement>(null);
   const last = msgs.at(-1)?.id;
   useEffect(() => {
@@ -2230,22 +2298,49 @@ function App() {
     [f, set] = useState<Filter>(clear),
     [offline, off] = useState(!navigator.onLine);
   const chatKey = (id: string) => "tauschrausch:hidden:" + raw?.me + ":" + id;
+  const groups = conversations(raw?.deals ?? []);
+  const groupId = (id: string) => groups.get(id) ?? id;
   const hidden = new Set<string>();
+  const cutoffs = new Map<string, number>();
   try {
     for (const deal of raw?.deals ?? []) {
-      if (closedChat(deal) && localStorage.getItem(chatKey(deal.id)))
-        hidden.add(deal.id);
+      const saved = localStorage.getItem(chatKey(deal.id));
+      if (!saved) continue;
+      // Older releases only hid permanently closed chats.
+      const cutoff = saved === "1" ? Infinity : Number(saved.slice(3));
+      if (
+        saved !== "1" &&
+        (!saved.startsWith("id:") || !Number.isSafeInteger(cutoff))
+      )
+        continue;
+      cutoffs.set(deal.id, cutoff);
+      if ((deal.last_message ?? 0) <= cutoff) hidden.add(deal.id);
     }
   } catch {
     /* Storage disabled. Keep chats visible. */
   }
   const data =
-    raw && hidden.size
-      ? { ...raw, messages: raw.messages.filter((m) => !hidden.has(m.deal)) }
+    raw && cutoffs.size
+      ? {
+          ...raw,
+          messages: raw.messages.filter((m) => {
+            const cutoff = cutoffs.get(m.deal);
+            if (cutoff === undefined) return true;
+            if (m.id <= cutoff) return false;
+            hidden.delete(m.deal);
+            return true;
+          }),
+        }
       : raw;
   function removeChat(id: string) {
     try {
-      localStorage.setItem(chatKey(id), "1");
+      for (const deal of raw?.deals ?? []) {
+        if (groupId(deal.id) !== id) continue;
+        localStorage.setItem(
+          chatKey(deal.id),
+          "id:" + (deal.last_message ?? 0),
+        );
+      }
       refreshChats((n) => n + 1);
     } catch {
       window.alert(
@@ -2345,8 +2440,18 @@ function App() {
   const sync = useEffectEvent(refresh),
     navigate = useEffectEvent((path: string) => go(path)),
     read = useEffectEvent(() => {
-      if (page === "deal" && unread.some((x) => x.link === path))
-        run("seen", { link: path });
+      if (page === "deal") {
+        const links = new Set(
+          unread
+            .filter(
+              (x) =>
+                x.link.startsWith("/deal/") &&
+                groupId(x.link.slice(6)) === groupId(id),
+            )
+            .map((x) => x.link),
+        );
+        for (const link of links) run("seen", { link });
+      }
     });
   useEffect(() => {
     const check = () => {
@@ -2442,10 +2547,23 @@ function App() {
       </section>
     );
   const { inbox, unreadChats } = splitNotifications(data);
-  for (const id of hidden) unreadChats.delete("/deal/" + id);
+  const omitted = new Set<string>();
+  const visibleGroups = new Set<string>();
+  for (const [id, primary] of groups) {
+    if (!hidden.has(id)) visibleGroups.add(primary);
+    if (id !== primary) omitted.add(id);
+    const link = "/deal/" + id;
+    const target = "/deal/" + primary;
+    const count = unreadChats.get(link);
+    if (hidden.has(id) || id !== primary) unreadChats.delete(link);
+    if (count && !hidden.has(id) && id !== primary)
+      unreadChats.set(target, (unreadChats.get(target) ?? 0) + count);
+  }
+  for (const primary of groups.values())
+    if (!visibleGroups.has(primary)) omitted.add(primary);
   const mailCount = inbox.filter((x) => !x.seen).length;
   const i = data.items.find((x) => x.id === id),
-    d = data.deals.find((x) => x.id === id),
+    d = data.deals.find((x) => x.id === groupId(id)),
     needs =
       !me &&
       ["edit", "profile", "chats", "saved", "postfach", "deal"].includes(page);
@@ -2470,7 +2588,7 @@ function App() {
         }
       />
     ) : page === "chats" ? (
-      <Chats unread={unreadChats} remove={removeChat} hiddenIds={hidden} />
+      <Chats unread={unreadChats} remove={removeChat} hiddenIds={omitted} />
     ) : page === "deal" && d ? (
       <Trade d={d} />
     ) : page === "saved" ? (

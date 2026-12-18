@@ -190,11 +190,22 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await m.locator("article").first().waitFor();
   await expect(m.getByRole("alert")).toHaveCount(0);
   await click(m, "Babykleider-Paket Grösse 56–68");
+  await click(m, "Nachricht senden");
+  await m.locator("textarea").fill("Noch da?");
+  await click(m, "Senden");
+  await expect(m.locator(".log")).toContainText("Noch da?");
+  await m.goto(base + "/#/");
+  await click(m, "Babykleider-Paket Grösse 56–68");
   await click(m, "Gratis anfragen");
   await click(m, "Anfrage senden");
   await s.locator(".bell").click();
   await click(s, "Babykleider-Paket Grösse 56–68");
   await click(s, "Person auswählen und verschenken");
+  await expect(s.locator(".log")).toContainText("Noch da?");
+  await s.getByLabel("Nachricht", { exact: true }).fill("Ja, gerne!");
+  await s.getByLabel("Senden", { exact: true }).click();
+  await expect(m.locator(".log")).toContainText("Ja, gerne!");
+  await expect(m.locator(".log")).toContainText("Noch da?");
   await click(m, "Übergabe erfolgt");
   await expect(s.locator("h1")).toHaveText("Übergabe ausstehend");
   await click(s, "Übergabe erfolgt");
@@ -292,6 +303,33 @@ test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
     expect(own.x + own.width).toBeGreaterThan(other.x + other.width);
   }
   await s.screenshot({ path: ".local/chatbild.png" });
+  await l.goto(base + "/#/chats");
+  const row = l.locator(".chat-row").filter({ hasText: "Testartikel" });
+  await expect(row).toBeVisible();
+  const session = await l.context().newCDPSession(l);
+  const box = await row.boundingBox();
+  for (const [type, offset] of [
+    ["touchStart", 0],
+    ["touchMove", 45],
+    ["touchMove", 110],
+    ["touchEnd", 110],
+  ]) {
+    await session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints:
+        type === "touchEnd"
+          ? []
+          : [{ x: box.x + box.width - 60 - offset, y: box.y + 30 }],
+    });
+  }
+  await expect(row).toHaveCount(0);
+  await expect(l.locator("h1")).toHaveText("Chats");
+  await s.getByLabel("Nachricht", { exact: true }).fill("Danke!");
+  await s.getByLabel("Senden", { exact: true }).click();
+  await expect(row).toBeVisible();
+  await row.locator("a").click();
+  await expect(l.locator(".log")).toContainText("Danke!");
+  await expect(l.locator(".log")).not.toContainText("Zehn cm");
   await click(l, "Profil");
   await click(l, "Testartikel");
   await click(l, "Pausieren");

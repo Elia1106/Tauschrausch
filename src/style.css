@@ -1159,3 +1159,37 @@ footer.wrap {
 .delete-chat:hover {
   background: #eee;
 }
+
+.swipe-tip {
+  display: none;
+}
+.chat-row {
+  overflow: hidden;
+  position: relative;
+}
+.chat-row .person {
+  background: white;
+  position: relative;
+  z-index: 1;
+}
+@media (pointer: coarse) {
+  .swipe-tip {
+    display: block;
+    margin-bottom: 12px;
+  }
+  .chat-row {
+    touch-action: pan-y pinch-zoom;
+    background: #111;
+  }
+  .chat-row .delete-chat {
+    position: absolute;
+    right: 12px;
+    color: white;
+    background: #111;
+    pointer-events: none;
+  }
+  .chat-row .delete-chat:focus-visible {
+    z-index: 2;
+    pointer-events: auto;
+  }
+}
