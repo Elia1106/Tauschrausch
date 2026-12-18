@@ -118,7 +118,8 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await snap(l, "02-rucksack");
   await click(l, "Tausch anfragen");
   await click(l, "Anfrage senden");
-  await expect(l.locator("h1")).toHaveText("Offen");
+  await expect(l.locator("h1")).toHaveText("Tauschanfrage");
+  await l.screenshot({path:".local/request-steps.png"});
   await expect(e.locator(".bell sup")).toHaveText("1");
   await expect(e.locator(".nav-chats sup")).toHaveCount(0);
   await e.locator(".nav-chats").click();

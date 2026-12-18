@@ -81,6 +81,7 @@ export async function setup() {
   await db.exec(
     readFileSync(dir + "20261218083000_direct_messages.sql", "utf8"),
   );
+  await db.exec(readFileSync(dir + "20261218084000_change_reason.sql", "utf8"));
   const add = async (name) =>
     (
       await db.query(

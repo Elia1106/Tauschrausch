@@ -86,8 +86,16 @@ test("Rückfrage, Änderungen, Privatsphäre und Abbruch", async () => {
     });
   await offer();
   const old = await read();
-  await act(l, "change", old);
+  await assert.rejects(act(l, "change", { ...old, reason: "x".repeat(501) }));
+  const reason = "Bitte ein anderes Buch.";
+  const note = async (who) =>
+    (await act(who)).deals?.find((x) => x.id === old.id)?.change_reason;
+  await act(l, "change", { ...old, reason });
+  assert.equal(await note(e), reason);
+  assert.equal(await note(l), reason);
+  assert.equal(await note(s), undefined);
   await offer();
+  assert.equal(await note(e), null);
   await assert.rejects(act(l, "accept", old));
   await act(l, "accept", await read());
   await act(e, "plan", {

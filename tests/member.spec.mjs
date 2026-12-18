@@ -214,3 +214,39 @@ test("Profil und einziges Angebot schliessen bündig ab", async ({ page }) => {
     .locator(".member-layout")
     .screenshot({ path: ".local/profile-aligned.png" });
 });
+
+test("Änderungswunsch lässt sich abbrechen und senden", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const deal = {
+    id: "deal",
+    v: 2,
+    a: "viewer",
+    b: "lea",
+    state: "Vorschlag",
+    item: "a",
+    title: item.title,
+    bundle: [],
+    changed: "2026-12-18T09:00:00Z",
+  };
+  await fixture(page, { items: [item], deals: [deal] });
+  await page.goto(base + "#/deal/deal");
+  const open = page.getByText("Änderung erbitten", { exact: true });
+  await open.click();
+  await page.getByText("Abbrechen", { exact: true }).click();
+  await open.click();
+  await page.locator(".change-request textarea").fill("Bitte nur das Buch.");
+  const request = page.waitForRequest(
+    (r) => r.url().endsWith("/api") && r.postDataJSON().op === "change",
+  );
+  await page.getByText("Änderungswunsch senden").click();
+  expect((await request).postDataJSON().p.reason).toBe("Bitte nur das Buch.");
+  await fixture(page, {
+    items: [item],
+    deals: [
+      { ...deal, state: "Änderung", change_reason: "Bitte nur das Buch." },
+    ],
+  });
+  await page.goto(base + "#/deal/deal");
+  await expect(page.locator(".reason-note")).toHaveText("Bitte nur das Buch.");
+  await page.screenshot({ path: ".local/request-steps.png" });
+});

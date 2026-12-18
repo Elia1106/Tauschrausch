@@ -998,6 +998,93 @@ function Inbox({ alerts }: { alerts: Data["alerts"] }) {
     </section>
   );
 }
+function RequestStatus({ d, withdraw }: { d: Deal; withdraw: () => void }) {
+  const { item, person } = useApp();
+  const listing = d.item ? item(d.item) : undefined;
+  const name = person(d.b)?.name || "Das Mitglied";
+  const revision = d.state === "Änderung";
+  return (
+    <section className="trade request-status">
+      <h1>{d.gift ? "Gratisanfrage" : "Tauschanfrage"}</h1>
+      <div className="request-item">
+        {listing && <Photo path={listing.pics[0]} title={listing.title} />}
+        <div>
+          <strong>{d.title}</strong>
+          <span>
+            <Link to={"/user/" + d.b}>{name}</Link>
+            {listing?.town && " · " + listing.town}
+          </span>
+        </div>
+      </div>
+      <ol className="request-steps">
+        <li>
+          <span>{icon("check")}</span>
+          <div>
+            <b>{revision ? "Änderung angefragt" : "Anfrage gesendet"}</b>
+            <small>{date(d.changed)}</small>
+          </div>
+        </li>
+        <li aria-current="step">
+          <span>{icon("clock")}</span>
+          <div>
+            <b>Antwort ausstehend</b>
+            <small>
+              {name} prüft{" "}
+              {revision ? "deinen Änderungswunsch" : "deine Anfrage"}.
+            </small>
+            {revision && d.change_reason && (
+              <p className="reason-note">{d.change_reason}</p>
+            )}
+          </div>
+        </li>
+        <li>
+          <span />
+          <b>Übergabe planen</b>
+        </li>
+      </ol>
+      <button type="button" className="withdraw-request" onClick={withdraw}>
+        Anfrage zurückziehen
+      </button>
+      <Report subject={d.id} />
+    </section>
+  );
+}
+function ChangeRequest({ submit }: { submit: (reason: string) => void }) {
+  const [reason, setReason] = useState<string | null>(null);
+  if (reason === null)
+    return (
+      <button type="button" onClick={() => setReason("")}>
+        Änderung erbitten
+      </button>
+    );
+  return (
+    <form
+      className="change-request"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(reason.trim());
+      }}
+    >
+      <label>
+        Was möchtest du ändern? (optional)
+        <textarea
+          maxLength={500}
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Zum Beispiel: Könntest du statt des Buchs die Lampe auswählen?"
+        />
+      </label>
+      <small>{reason.length}/500</small>
+      <button type="submit" className="primary">
+        Änderungswunsch senden
+      </button>
+      <button type="button" onClick={() => setReason(null)}>
+        Abbrechen
+      </button>
+    </form>
+  );
+}
 function Trade({ d }: { d: Deal }) {
   const { me, data, item, person, run } = useApp(),
     [chosen, choose] = useState<string[]>([]),
@@ -1060,6 +1147,8 @@ function Trade({ d }: { d: Deal }) {
   useEffect(() => {
     if (last && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [last]);
+  if (pending && a)
+    return <RequestStatus d={d} withdraw={() => send("withdraw")} />;
   return (
     <section className="trade">
       <small>
@@ -1078,6 +1167,15 @@ function Trade({ d }: { d: Deal }) {
       </h1>
       {pick ? (
         <>
+          {s === "Änderung" && (
+            <aside>
+              <b>Änderungswunsch von {person(other)?.name}</b>
+              <p className="reason-note">
+                {d.change_reason ||
+                  "Bitte stelle einen neuen Vorschlag zusammen."}
+              </p>
+            </aside>
+          )}
           <b>Du gibst 1 Artikel</b>
           {d.item && row(d.item)}
           <h3>Du bekommst {chosen.length} Artikel</h3>
@@ -1115,9 +1213,10 @@ function Trade({ d }: { d: Deal }) {
               >
                 Tausch bestätigen
               </button>
-              <button type="button" onClick={() => send("change")}>
-                Änderung erbitten
-              </button>
+              <ChangeRequest
+                key={d.id}
+                submit={(reason) => send("change", { reason })}
+              />
             </>
           ) : (
             <p>Warte auf Bestätigung.</p>
@@ -1134,7 +1233,7 @@ function Trade({ d }: { d: Deal }) {
           )}
         </>
       )}
-      {pending && a && <p>{person(other)?.name} prüft deine Anfrage.</p>}
+
       {pending && !a && d.gift && (
         <button
           type="button"
@@ -2773,7 +2872,7 @@ function App() {
     ) : page === "chats" ? (
       <Chats unread={unreadChats} remove={removeChat} hiddenIds={omitted} />
     ) : page === "deal" && d ? (
-      <Trade d={d} />
+      <Trade key={d.id} d={d} />
     ) : page === "saved" ? (
       <>
         <h1>Merkliste</h1>
