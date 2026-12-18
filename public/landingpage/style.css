@@ -115,10 +115,6 @@ nav {
   min-height: 54px;
   font-size: 18px;
   font-weight: 620;
-  transition: background-color 0.25s;
-}
-.cta:hover {
-  background: #414146;
 }
 .headerlink::after {
   content: "";
@@ -541,9 +537,6 @@ footer,
   background: white;
   color: var(--ink);
 }
-.end .cta:hover {
-  background: #ddd;
-}
 @media (max-width: 970px) {
   header.wrap {
     gap: 22px;
@@ -870,10 +863,30 @@ html:has(#viewer[open]) {
   font-size: 24px;
   line-height: 1;
 }
-.video-back:is(:hover, :focus-visible),
-.video-expand:is(:hover, :focus-visible) {
+.video-back:focus-visible,
+.video-expand:focus-visible {
   color: var(--ink);
   background: white;
   outline: 2px solid #888;
   outline-offset: 1px;
+}
+
+/* From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/good-mouse-67
+MIT License, Copyright (c) adamgiebl (Adam Giebl) */
+body.swaply :is(button, .cta):not(:disabled, [aria-disabled="true"]) {
+  transition: box-shadow 0.2s ease-in-out;
+}
+
+@media (hover: hover) {
+  body.swaply :is(button, .cta):not(:disabled, [aria-disabled="true"]):hover {
+    box-shadow: inset 2px 2px 5px rgb(0 0 0 / 23%),
+      inset -2px -2px 5px rgb(255 255 255 / 25%),
+      2px 2px 5px rgb(0 0 0 / 20%), -2px -2px 5px rgb(255 255 255 / 25%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.swaply :is(button, .cta):not(:disabled, [aria-disabled="true"]) {
+    transition: none;
+  }
 }

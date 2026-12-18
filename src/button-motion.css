@@ -1,43 +1,19 @@
-/* From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/fuzzy-bullfrog-72
-MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü) */
-
-/* Keep each Swaply control's normal colour, size, and selected state. */
+/* From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/good-mouse-67
+MIT License, Copyright (c) adamgiebl (Adam Giebl) */
 #root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]) {
-  cursor: pointer;
-  transition: letter-spacing 0.5s ease, background-color 0.5s ease,
-    border-color 0.5s ease, color 0.5s ease, box-shadow 0.5s ease,
-    translate 0.5s ease;
+  transition: box-shadow 0.2s ease-in-out;
 }
 
 @media (hover: hover) {
   #root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]):hover {
-    letter-spacing: 3px;
-    background-color: var(--ink);
-    border-color: var(--ink);
-    color: white;
-    box-shadow: rgb(41 41 45 / 30%) 0 7px 29px 0;
+    box-shadow: inset 2px 2px 5px rgb(0 0 0 / 23%),
+      inset -2px -2px 5px rgb(255 255 255 / 25%),
+      2px 2px 5px rgb(0 0 0 / 20%), -2px -2px 5px rgb(255 255 255 / 25%);
   }
-}
-
-#root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]):active {
-  letter-spacing: 3px;
-  background-color: var(--ink);
-  border-color: var(--ink);
-  color: white;
-  box-shadow: rgb(41 41 45 / 30%) 0 0 0 0;
-  /* Preserve the placement transforms on photo and dialog buttons. */
-  translate: 0 10px;
-  transition-duration: 100ms;
-}
-
-#root :is(button, a.action, a.primary, a.create, a.bell) i.ph {
-  letter-spacing: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {
   #root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]) {
-    translate: none;
-    letter-spacing: normal;
     transition: none;
   }
 }
