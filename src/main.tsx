@@ -580,7 +580,7 @@ function Detail({ i }: { i: Item }) {
     dialog = useRef<HTMLDialogElement>(null);
   const mine = i.owner === me,
     active = data.deals.filter((x) => x.item === i.id && x.a === me),
-    q = active.find((d) => d.state === "Rückfrage"),
+    q = chatWith(data, i.owner),
     deal = active.find((d) =>
       [
         "Offen",
@@ -687,7 +687,11 @@ function Detail({ i }: { i: Item }) {
             type="button"
             className="wide"
             onClick={() =>
-              !me ? login() : q ? go("/deal/" + q.id) : write(!question)
+              !me
+                ? login()
+                : q
+                  ? go("/deal/" + q.id + "?item=" + encodeURIComponent(i.id))
+                  : write(!question)
             }
           >
             {icon("chat-circle")}Nachricht senden
@@ -796,25 +800,32 @@ function splitNotifications(data: Data) {
 
 // Keep transaction actions tied to their original deal. Only group the chat.
 function conversations(deals: Data["deals"]) {
-  const byListing = new Map<string, Data["deals"][number]>();
+  const byPair = new Map<string, Data["deals"][number]>();
   const ids = new Map<string, string>();
   const priority = (state: string) => {
     if (["Match bestätigt", "Übergabe ausstehend"].includes(state)) return 3;
-    if (state === "Rückfrage") return 1;
+    if (state === "Rückfrage") return 2;
     if (["Storniert", "Abgeschlossen"].includes(state)) return 1;
     return 0;
   };
-  const key = (d: Data["deals"][number]) => [d.item, d.a, d.b].join("/");
+  const key = (d: Data["deals"][number]) => [d.a, d.b].sort().join("/");
   for (const d of deals) {
     if (!priority(d.state)) continue;
-    const prev = byListing.get(key(d));
+    const prev = byPair.get(key(d));
     if (!prev || priority(d.state) > priority(prev.state))
-      byListing.set(key(d), d);
+      byPair.set(key(d), d);
   }
   for (const d of deals) {
-    if (priority(d.state)) ids.set(d.id, byListing.get(key(d))?.id ?? d.id);
+    if (priority(d.state)) ids.set(d.id, byPair.get(key(d))?.id ?? d.id);
   }
   return ids;
+}
+
+function chatWith(data: Data, member: string) {
+  const ids = conversations(data.deals);
+  return data.deals.find(
+    (d) => ids.get(d.id) === d.id && (d.a === member || d.b === member),
+  );
 }
 
 function Chats({
@@ -833,17 +844,29 @@ function Chats({
     start.current = null;
     setDrag({ id: "", distance: 0 });
   }
-  const chats = data.deals.filter(
-    (d) =>
-      !hiddenIds.has(d.id) &&
-      [
-        "Match bestätigt",
-        "Übergabe ausstehend",
-        "Abgeschlossen",
-        "Storniert",
-        "Rückfrage",
-      ].includes(d.state),
-  );
+  const latest = new Map<string, Deal>();
+  const representatives = conversations(data.deals);
+  for (const deal of data.deals) {
+    const key = representatives.get(deal.id);
+    if (key && !latest.has(key)) latest.set(key, deal);
+  }
+  const chats = data.deals
+    .filter(
+      (d) =>
+        !hiddenIds.has(d.id) &&
+        [
+          "Match bestätigt",
+          "Übergabe ausstehend",
+          "Abgeschlossen",
+          "Storniert",
+          "Rückfrage",
+        ].includes(d.state),
+    )
+    .sort(
+      (a, b) =>
+        Date.parse(latest.get(b.id)?.changed ?? b.changed) -
+        Date.parse(latest.get(a.id)?.changed ?? a.changed),
+    );
   return (
     <section className="mail">
       <h1>Chats</h1>
@@ -860,11 +883,12 @@ function Chats({
         const other = me === d.a ? d.b : d.a;
         const link = "/deal/" + d.id;
         const count = unread.get(link);
+        const recent = latest.get(d.id) ?? d;
         function confirmRemoval() {
           if (
             window.confirm(
-              "Chat zu «" +
-                d.title +
+              "Gesamten Chat mit «" +
+                (person(other)?.name ?? "dieser Person") +
                 "» in diesem Browser löschen? Vereinbarungen und Bewertungen bleiben erhalten. Die andere Person sieht den Verlauf weiterhin. Bei einer neuen Nachricht erscheint der Chat wieder.",
             )
           )
@@ -913,9 +937,10 @@ function Chats({
               <Avatar id={other} />
               <div>
                 <b>{person(other)?.name}</b>
-                <span>{d.title}</span>
+                <span>{recent.title}</span>
                 <small>
-                  {d.state} · {date(d.changed)}
+                  {recent.item && recent.state + " · "}
+                  {date(recent.changed)}
                 </small>
               </div>
               {!!count && (
@@ -1085,18 +1110,46 @@ function ChangeRequest({ submit }: { submit: (reason: string) => void }) {
     </form>
   );
 }
+function MeetingMap({ place }: { place: string }) {
+  const pin = (
+    <div className="meeting-map" aria-hidden="true">
+      {icon("map-pin")}
+    </div>
+  );
+  return place.trim() ? (
+    <a
+      className="map-link"
+      href={
+        "https://www.openstreetmap.org/search?query=" +
+        encodeURIComponent(place.trim())
+      }
+      target="_blank"
+      rel="noreferrer"
+      aria-label={"Auf OpenStreetMap suchen: " + place}
+    >
+      {pin}
+      <span>Karte öffnen {icon("arrow-up-right")}</span>
+    </a>
+  ) : (
+    pin
+  );
+}
+
 function Trade({ d }: { d: Deal }) {
-  const { me, data, item, person, run } = useApp(),
+  const { me, data, item, person, run, go } = useApp(),
     [chosen, choose] = useState<string[]>([]),
     [body, type] = useState(""),
-    [planning, plan] = useState(false);
+    [planning, plan] = useState(false),
+    [place, setPlace] = useState("");
+  const requested = new URLSearchParams(useLocation().search).get("item");
   const a = me === d.a,
     other = a ? d.b : d.a,
     s = d.state,
     pending = ["Offen", "Änderung"].includes(s),
     pick = !a && pending && !d.gift,
     match = ["Match bestätigt", "Übergabe ausstehend"].includes(s),
-    chat = match || s === "Rückfrage",
+    chat =
+      match || s === "Rückfrage" || s === "Abgeschlossen" || s === "Storniert",
     m = d.meet;
   const available = data.items
     .filter((x) => x.owner === d.a && !x.gift && x.state === "Verfügbar")
@@ -1139,9 +1192,19 @@ function Trade({ d }: { d: Deal }) {
     );
   }
   const groups = conversations(data.deals);
-  const msgs = data.messages.filter(
-      (x) => (groups.get(x.deal) ?? x.deal) === d.id,
-    ),
+  const primary = groups.get(d.id);
+  const related = data.deals.filter(
+    (t) => primary && groups.get(t.id) === primary,
+  );
+  const topics = related.filter((t) => t.item && t.state !== "Rückfrage");
+  const context = requested ? item(requested) : undefined;
+  const question =
+    context && context.owner === other && context.state === "Verfügbar"
+      ? context
+      : null;
+  const listing = question || (d.item ? item(d.item) : null);
+  const subjects = new Map(related.map((t) => [t.id, t]));
+  const msgs = data.messages.filter((x) => subjects.has(x.deal)),
     log = useRef<HTMLDivElement>(null);
   const last = msgs.at(-1)?.id;
   useEffect(() => {
@@ -1150,22 +1213,88 @@ function Trade({ d }: { d: Deal }) {
   if (pending && a)
     return <RequestStatus d={d} withdraw={() => send("withdraw")} />;
   return (
-    <section className="trade">
-      <small>
-        <Link to={"/user/" + other}>{person(other)?.name}</Link> ·{" "}
-        {d.item ? (d.gift ? "Gratis" : "Tausch") : "Direktchat"} ·{" "}
-        {date(d.changed)}
-      </small>
-      <h1>
-        {!d.item
-          ? person(other)?.name
-          : pick
-            ? "Anfrage von " + person(other)?.name
-            : s === "Vorschlag"
-              ? "Tauschvorschlag"
-              : s}
-      </h1>
-      {pick ? (
+    <section className={chat ? "trade conversation" : "trade"}>
+      {chat ? (
+        <>
+          <div className="chat-head">
+            <Link to={"/user/" + other}>
+              <Avatar id={other} />
+            </Link>
+            <div>
+              <Link to={"/user/" + other}>{person(other)?.name}</Link>
+              <h1>{question ? "Rückfrage" : !d.item ? "Direktchat" : s}</h1>
+            </div>
+          </div>
+          {(topics.length > 1 ||
+            (topics.length > 0 && (!topics.includes(d) || question))) && (
+            <label className="deal-switch">
+              Tausch oder Geschenk
+              <select
+                value={question || !topics.includes(d) ? "" : d.id}
+                onChange={(e) => go("/deal/" + e.target.value)}
+              >
+                <option disabled value="">
+                  Vereinbarung auswählen
+                </option>
+                {topics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title} · {t.state} · {date(t.changed)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {listing && (
+            <div className="swap-strip">
+              <div>
+                <Photo path={listing.pics[0]} title={listing.title} />
+                <b>{listing.title}</b>
+              </div>
+              {!question && d.bundle.length > 0 && (
+                <>
+                  {icon("arrows-left-right")}
+                  <div>
+                    {d.bundle.map((id) => {
+                      const product = item(id);
+                      return product ? (
+                        <Photo
+                          key={id}
+                          path={product.pics[0]}
+                          title={product.title}
+                        />
+                      ) : null;
+                    })}
+                    <b>
+                      {d.bundle
+                        .map((id) => item(id)?.title)
+                        .filter(Boolean)
+                        .join(", ")}
+                    </b>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <small>
+            <Link to={"/user/" + other}>{person(other)?.name}</Link> ·{" "}
+            {d.item ? (d.gift ? "Gratis" : "Tausch") : "Direktchat"} ·{" "}
+            {date(d.changed)}
+          </small>
+          <h1>
+            {!d.item
+              ? person(other)?.name
+              : pick
+                ? "Anfrage von " + person(other)?.name
+                : s === "Vorschlag"
+                  ? "Tauschvorschlag"
+                  : s}
+          </h1>
+        </>
+      )}
+      {chat ? null : pick ? (
         <>
           {s === "Änderung" && (
             <aside>
@@ -1257,20 +1386,53 @@ function Trade({ d }: { d: Deal }) {
           )}
         </div>
       )}
-      {m && (
-        <aside>
-          <b>{m.ok ? "Termin bestätigt" : "Terminvorschlag"}</b> · {m.place}
-          <br />
-          {new Date(m.time).toLocaleString("de-CH", {
-            weekday: "short",
-            day: "numeric",
-            month: "numeric",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: zone,
-          })}{" "}
-          Uhr
+      {(chat || msgs.length > 0) && (
+        <div className="log" ref={log}>
+          {msgs.map((x, j) => (
+            <div key={x.id}>
+              {date(x.stamp).split(",")[0] !==
+                date(msgs[j - 1]?.stamp).split(",")[0] && (
+                <center>{date(x.stamp).split(",")[0]}</center>
+              )}
+              {subjects.get(x.deal)?.item &&
+                subjects.get(msgs[j - 1]?.deal)?.item !==
+                  subjects.get(x.deal)?.item && (
+                  <small className="chat-topic">
+                    {subjects.get(x.deal)?.title}
+                  </small>
+                )}
+              <p className={x.author === me ? "my" : ""}>
+                {x.body}
+                <small>{date(x.stamp).slice(-5)}</small>
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+      {m && !question && !planning && (
+        <aside className="meeting">
+          <MeetingMap place={m.place} />
+          <b>
+            {icon(m.ok ? "check-circle" : "clock")}
+            {m.ok ? "Termin bestätigt" : "Terminvorschlag"}
+          </b>
+          <div>
+            {icon("map-pin")}
+            {m.place}
+          </div>
+          <div>
+            {icon("calendar")}
+            {new Date(m.time).toLocaleString("de-CH", {
+              weekday: "short",
+              day: "numeric",
+              month: "numeric",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              timeZone: zone,
+            })}{" "}
+            Uhr
+          </div>
           {m.ok && match && (
             <button
               type="button"
@@ -1281,34 +1443,89 @@ function Trade({ d }: { d: Deal }) {
             </button>
           )}
           {!m.ok && m.by !== me && s === "Match bestätigt" && (
-            <button type="button" onClick={() => send("agree")}>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => send("agree")}
+            >
               Termin bestätigen
             </button>
           )}
         </aside>
       )}
-      {(chat || msgs.length > 0) && (
-        <div className="log" ref={log}>
-          {msgs.map((x, j) => (
-            <div key={x.id}>
-              {date(x.stamp).split(",")[0] !==
-                date(msgs[j - 1]?.stamp).split(",")[0] && (
-                <center>{date(x.stamp).split(",")[0]}</center>
-              )}
-              <p className={x.author === me ? "my" : ""}>
-                {x.body}
-                <small>{date(x.stamp).slice(-5)}</small>
-              </p>
-            </div>
-          ))}
-        </div>
+      {s === "Match bestätigt" && !question && (
+        <>
+          <button
+            className="plan-toggle"
+            type="button"
+            onClick={() => {
+              setPlace(m?.place ?? "");
+              plan(!planning);
+            }}
+          >
+            {icon("calendar")}
+            {planning
+              ? "Abbrechen"
+              : m
+                ? "Alternative vorschlagen"
+                : "Treffpunkt vorschlagen"}
+          </button>
+          {planning && (
+            <form
+              className="meeting"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send("plan", Object.fromEntries(new FormData(e.currentTarget)));
+              }}
+            >
+              <MeetingMap place={place} />
+              <label>
+                Treffpunkt
+                <input
+                  required
+                  name="place"
+                  value={place}
+                  onChange={(e) => setPlace(e.target.value)}
+                  maxLength={120}
+                  minLength={2}
+                  placeholder="Wochenmarkt, Bahnhof oder Bibliothek"
+                />
+              </label>
+              <label>
+                Termin (Schweiz)
+                <input required type="datetime-local" name="time" />
+              </label>
+              <button type="submit" className="primary">
+                {icon("calendar")}Termin vorschlagen
+              </button>
+            </form>
+          )}
+        </>
       )}
       {chat && (
         <form
           className="compose"
           onSubmit={(e) => {
             e.preventDefault();
-            send("send", { body });
+            if (!body.trim()) return;
+            if (question) {
+              const prior = related.find(
+                (t) => t.item === question.id && t.state === "Rückfrage",
+              );
+              const done = (response: Data) => {
+                type("");
+                go("/deal/" + (prior?.id || response.result));
+              };
+              if (prior) run("send", { id: prior.id, body }, done);
+              else
+                run(
+                  "question",
+                  { id: question.id, rev: question.rev, body },
+                  done,
+                );
+            } else if (!match && s !== "Rückfrage") {
+              run("direct", { id: other, body }, () => type(""));
+            } else send("send", { body });
           }}
         >
           <input
@@ -1324,43 +1541,14 @@ function Trade({ d }: { d: Deal }) {
           </button>
         </form>
       )}
-      {s === "Match bestätigt" && (
-        <>
-          <button type="button" onClick={() => plan(!planning)}>
-            {icon("calendar")}
-            {m ? "Alternative vorschlagen" : "Treffpunkt vorschlagen"}
-          </button>
-          {planning && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                send("plan", Object.fromEntries(new FormData(e.currentTarget)));
-              }}
-            >
-              <label>
-                Treffpunkt
-                <input
-                  required
-                  name="place"
-                  placeholder="Wochenmarkt, Bahnhof oder Bibliothek"
-                />
-              </label>
-              <label>
-                Termin (Schweiz)
-                <input required type="datetime-local" name="time" />
-              </label>
-              <button type="submit">Vorschlagen</button>
-            </form>
-          )}
-        </>
-      )}
       {match &&
+        !question &&
         (d.first_by === me ? (
           <p>{person(other)?.name} muss noch bestätigen.</p>
         ) : (
           <button
             type="button"
-            className="primary"
+            className="handover"
             onClick={() =>
               confirm("Artikel wirklich übergeben?") && send("done")
             }
@@ -1368,7 +1556,7 @@ function Trade({ d }: { d: Deal }) {
             Übergabe erfolgt
           </button>
         ))}
-      {s === "Match bestätigt" && (
+      {s === "Match bestätigt" && !question && (
         <button
           type="button"
           onClick={() =>
@@ -1379,21 +1567,23 @@ function Trade({ d }: { d: Deal }) {
           Stornieren
         </button>
       )}
-      {s === "Abgeschlossen" && !data.reviews.some((x) => x.own === d.id) && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            send("review", Object.fromEntries(new FormData(e.currentTarget)));
-          }}
-        >
-          <label>
-            Sterne
-            <select name="stars">{options(["5", "4", "3", "2", "1"])}</select>
-          </label>
-          <textarea aria-label="Kommentar" name="body" maxLength={300} />
-          <button type="submit">Bewerten</button>
-        </form>
-      )}
+      {!question &&
+        s === "Abgeschlossen" &&
+        !data.reviews.some((x) => x.own === d.id) && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              send("review", Object.fromEntries(new FormData(e.currentTarget)));
+            }}
+          >
+            <label>
+              Sterne
+              <select name="stars">{options(["5", "4", "3", "2", "1"])}</select>
+            </label>
+            <textarea aria-label="Kommentar" name="body" maxLength={300} />
+            <button type="submit">Bewerten</button>
+          </form>
+        )}
       <Report subject={d.id} />
     </section>
   );
@@ -1775,10 +1965,7 @@ function DirectMessage({
 }) {
   const { data, me, go, run, login } = useApp();
   const [writing, setWriting] = useState(false);
-  const existing = data.deals.find(
-    (d) =>
-      d.item === null && d.state === "Rückfrage" && (d.a === id || d.b === id),
-  );
+  const existing = chatWith(data, id);
   if (blocked) return <p>Für Nachrichten zuerst die Blockierung aufheben.</p>;
   if (!writing)
     return (
@@ -2728,7 +2915,13 @@ function App() {
             .filter(
               (x) =>
                 x.link.startsWith("/deal/") &&
-                groupId(x.link.slice(6)) === groupId(id),
+                (x.link === path ||
+                  (groupId(x.link.slice(6)) === groupId(id) &&
+                    (x.body.startsWith("Neue Nachricht · ") ||
+                      data?.deals.some(
+                        (d) =>
+                          d.id === x.link.slice(6) && d.state === "Rückfrage",
+                      )))),
             )
             .map((x) => x.link),
         );
@@ -2828,7 +3021,8 @@ function App() {
         </button>
       </section>
     );
-  const { inbox, unreadChats } = splitNotifications(data);
+  const { inbox, unreadChats: rawUnread } = splitNotifications(data);
+  const unreadChats = new Map<string, number>();
   const omitted = new Set<string>();
   const visibleGroups = new Set<string>();
   for (const [id, primary] of groups) {
@@ -2836,16 +3030,15 @@ function App() {
     if (id !== primary) omitted.add(id);
     const link = "/deal/" + id;
     const target = "/deal/" + primary;
-    const count = unreadChats.get(link);
-    if (hidden.has(id) || id !== primary) unreadChats.delete(link);
-    if (count && !hidden.has(id) && id !== primary)
+    const count = rawUnread.get(link);
+    if (count && !hidden.has(id))
       unreadChats.set(target, (unreadChats.get(target) ?? 0) + count);
   }
   for (const primary of groups.values())
     if (!visibleGroups.has(primary)) omitted.add(primary);
   const mailCount = inbox.filter((x) => !x.seen).length;
   const i = data.items.find((x) => x.id === id),
-    d = data.deals.find((x) => x.id === groupId(id)),
+    d = data.deals.find((x) => x.id === id),
     needs =
       !me &&
       ["edit", "profile", "chats", "saved", "postfach", "deal"].includes(page);

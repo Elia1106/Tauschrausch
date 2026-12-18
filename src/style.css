@@ -1478,3 +1478,168 @@ footer.wrap {
   padding: 12px;
   border-radius: 12px;
 }
+
+.chat-head,
+.swap-strip,
+.meeting > b,
+.meeting > div:not(.meeting-map),
+.deal-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.chat-head > div > a {
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1.2;
+}
+.trade .chat-head h1 {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: #555;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.chat-head .avatar {
+  width: 52px;
+  height: 52px;
+}
+.swap-strip {
+  background: #f4f4f4;
+  border-radius: 18px;
+  padding: 12px;
+  justify-content: center;
+  margin: 14px 0;
+}
+.swap-strip > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.swap-strip .photo {
+  width: 70px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 11px;
+}
+.swap-strip b {
+  font-size: 13px;
+  text-align: center;
+  width: 100%;
+  line-height: 1.25;
+}
+.deal-switch {
+  margin: 12px 0;
+  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.deal-switch select {
+  width: 100%;
+  font-size: 15px;
+}
+.log .chat-topic {
+  text-align: center;
+  margin: 6px 0;
+  font-weight: 650;
+}
+.trade.conversation .log {
+  background: white;
+  padding-inline: 0;
+}
+.trade.conversation .log .my small {
+  color: #ddd;
+}
+.trade.conversation .meeting {
+  padding: 14px;
+  border: 0;
+  background: #f4f4f4;
+  border-radius: 17px;
+  margin: 14px 0;
+  overflow: hidden;
+}
+.meeting > b {
+  font-size: 19px;
+}
+.meeting > div:not(.meeting-map) {
+  margin-top: 5px;
+}
+.meeting i.ph {
+  font-size: 20px;
+}
+.meeting .primary,
+.trade .meeting .calendar-export {
+  width: 100%;
+  border-radius: 12px;
+  margin: 10px 0 0;
+}
+.map-link {
+  display: block;
+  position: relative;
+}
+.map-link span {
+  position: absolute;
+  bottom: 8px;
+  right: 9px;
+  background: white;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  border-radius: 22px;
+  padding: 5px 10px;
+}
+.map-link span i.ph {
+  font-size: 14px;
+}
+.meeting-map {
+  height: 104px;
+  display: grid;
+  place-items: center;
+  margin: -14px -14px 12px;
+  overflow: hidden;
+  background:
+    linear-gradient(140deg, transparent 38%, white 38% 40%, transparent 40%),
+    linear-gradient(36deg, transparent 56%, #fff 56% 58%, transparent 58%),
+    repeating-linear-gradient(70deg, #ffffffba 0 3px, transparent 3px 52px),
+    repeating-linear-gradient(
+      -21deg,
+      #fff9 0 4px,
+      #dedede 4px 27px,
+      #eaeaea 27px 46px
+    );
+}
+.meeting-map i.ph {
+  font-size: 36px;
+  color: #111;
+  filter: drop-shadow(0 2px 2px white);
+}
+.trade .handover {
+  width: 100%;
+  border: 1.5px solid #111;
+  border-radius: 13px;
+  margin-top: 12px;
+  font-size: 16px;
+}
+.plan-toggle {
+  margin-inline: auto;
+}
+@media (max-width: 480px) {
+  .swap-strip .photo {
+    width: 56px;
+  }
+  .trade .meeting {
+    font-size: 14px;
+  }
+  .meeting-map {
+    height: 88px;
+  }
+  .meeting-map i.ph {
+    transform: translateX(-34px);
+  }
+}

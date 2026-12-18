@@ -119,7 +119,7 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await click(l, "Tausch anfragen");
   await click(l, "Anfrage senden");
   await expect(l.locator("h1")).toHaveText("Tauschanfrage");
-  await l.screenshot({path:".local/request-steps.png"});
+  await l.screenshot({ path: ".local/request-steps.png" });
   await expect(e.locator(".bell sup")).toHaveText("1");
   await expect(e.locator(".nav-chats sup")).toHaveCount(0);
   await e.locator(".nav-chats").click();
@@ -166,7 +166,7 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await e
     .locator("[name=time]")
     .fill(date.toISOString().slice(0, 10) + "T10:00");
-  await click(e, "Vorschlagen");
+  await click(e, "Termin vorschlagen");
   await click(l, "Termin bestätigen");
   await l.getByText("Termin bestätigt").waitFor();
   await snap(l, "05-match-chat");
@@ -343,13 +343,13 @@ test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
 test("Direktchat vom Profil bleibt beim erneuten Öffnen erhalten", async ({
   browser,
 }) => {
-  const l = await login(browser, "lukas"),
+  const l = await login(browser, "sarah"),
     e = await login(browser, "elena");
   const reader = await e.request.post(base + "/api", {
     headers: { origin: base },
     data: { op: "read", p: {} },
   });
-  const { me } = await reader.json();
+  const { me, items } = await reader.json();
   const profile = base + "/#/user/" + me;
   await l.goto(profile);
   await click(l, "Nachricht schreiben");
@@ -365,11 +365,34 @@ test("Direktchat vom Profil bleibt beim erneuten Öffnen erhalten", async ({
     .locator("a")
     .click();
   await expect(e.locator(".log")).toContainText("Hoi Elena!");
-  await e.getByLabel("Nachricht", { exact: true }).fill("Hoi Lukas!");
+  await e.getByLabel("Nachricht", { exact: true }).fill("Hoi Sarah!");
   await e.getByLabel("Senden", { exact: true }).click();
-  await expect(l.locator(".log")).toContainText("Hoi Lukas!");
+  await expect(l.locator(".log")).toContainText("Hoi Sarah!");
   await l.goto(profile);
   await click(l, "Chat öffnen");
   await expect(l).toHaveURL(url);
   await expect(l.locator(".log p")).toHaveCount(2);
+  const offers = items
+    .filter((t) => t.owner === me && t.state === "Verfügbar")
+    .slice(0, 2);
+  expect(offers).toHaveLength(2);
+  for (const offer of offers) {
+    await l.goto(base + "/#/item/" + offer.id);
+    await click(l, "Nachricht senden");
+    await expect(l.locator(".log")).toContainText("Hoi Sarah!");
+    await l
+      .getByLabel("Nachricht", { exact: true })
+      .fill("Frage zu " + offer.title);
+    await l.getByLabel("Senden", { exact: true }).click();
+    await expect(l.locator(".log")).toContainText("Frage zu " + offer.title);
+  }
+  for (const page of [l, e]) {
+    await page.goto(base + "/#/chats");
+    const row = page
+      .locator(".chat-row")
+      .filter({ hasText: page === l ? "Elena" : "Sarah" });
+    await expect(row).toHaveCount(1);
+    await row.locator("a").click();
+    await expect(page.locator(".log p")).toHaveCount(4);
+  }
 });

@@ -95,3 +95,28 @@ test("Direktchat ohne Inserat, privat und beidseitig blockierbar", async (t) => 
   await assert.rejects(act(e, "send", { id: result, body: "Hallo" }));
   await assert.rejects(direct(m, e));
 });
+
+test("Ein Verlauf für beide Richtungen und verschiedene Produkte", async (t) => {
+  const {
+    db,
+    act,
+    users: [e, l, s],
+  } = await setup();
+  t.after(() => db.close());
+  const items = (await act()).items;
+  const [a, b] = items.filter((i) => i.owner === e);
+  const c = items.find((i) => i.owner === l);
+  const { result } = await act(l, "question", { ...a, body: "Erste Frage" });
+  await act(e, "direct", { id: l, body: "Antwort" });
+  await act(l, "question", { ...b, body: "Zweite Frage" });
+  await act(e, "question", { ...c, body: "Andere Richtung" });
+  await act(s, "question", { ...a, body: "Privat" });
+  for (const u of [l, e]) {
+    const messages = (await act(u, "read", { _thread: result })).messages;
+    assert.deepEqual(
+      messages.map((m) => m.body),
+      ["Erste Frage", "Antwort", "Zweite Frage", "Andere Richtung"],
+    );
+  }
+  assert.equal((await act(s, "read", { _thread: result })).messages, null);
+});

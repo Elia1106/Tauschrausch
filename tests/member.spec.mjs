@@ -250,3 +250,78 @@ test("Änderungswunsch lässt sich abbrechen und senden", async ({ page }) => {
   await expect(page.locator(".reason-note")).toHaveText("Bitte nur das Buch.");
   await page.screenshot({ path: ".local/request-steps.png" });
 });
+
+test("Ein Chat pro Person und eigene Termine pro Tausch", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const changed = "2026-12-18T09:00:00Z";
+  const a = {
+    id: "one",
+    a: "viewer",
+    b: "lea",
+    state: "Match bestätigt",
+    item: "a",
+    title: "Rucksack",
+    bundle: ["b"],
+    changed,
+    v: 1,
+    meet: {
+      ok: true,
+      place: "Fussballplatz Alpnach",
+      time: "2026-12-22T11:00:00Z",
+    },
+  };
+  const b = {
+    ...a,
+    id: "two",
+    a: "lea",
+    b: "viewer",
+    item: "b",
+    title: "Kamera",
+    bundle: ["a"],
+    meet: null,
+  };
+  const direct = {
+    ...a,
+    id: "third",
+    state: "Rückfrage",
+    item: null,
+    title: "Direktchat",
+    bundle: [],
+    meet: null,
+  };
+  await fixture(page, {
+    items: [
+      item,
+      { ...item, id: "b", title: "Kamera", owner: "viewer", pics: ["#3"] },
+      { ...item, id: "c", title: "Buch" },
+    ],
+    deals: [a, b, direct],
+    messages: [a, b, direct].map((d, i) => ({
+      id: i + 1,
+      deal: d.id,
+      stamp: changed,
+      body: ["Hallo!", "Wie wär’s in Alpnach?", "Abgemacht!"][i],
+      author: i === 1 ? "viewer" : "lea",
+    })),
+  });
+  await page.getByText("Chat öffnen").click();
+  await expect(page.locator(".log p")).toHaveCount(3);
+  await expect(page.locator("aside")).toContainText("Fussballplatz");
+  await page
+    .locator(".conversation")
+    .screenshot({ path: ".local/chat-termin.png" });
+  await page.locator(".deal-switch select").selectOption("two");
+  await expect(page.locator("aside")).toHaveCount(0);
+  await page.getByText("Treffpunkt vorschlagen").click();
+  await page.locator("[name=place]").fill("Bahnhof Luzern");
+  await page
+    .locator(".conversation")
+    .screenshot({ path: ".local/chat-plan.png" });
+  await page.goto(base + "#/chats");
+  await expect(page.locator(".chat-row")).toHaveCount(1);
+  await page.goto(base + "#/item/c");
+  await page.getByText("Nachricht senden", { exact: true }).click();
+  await expect(page.locator(".log p")).toHaveCount(3);
+  await expect(page.locator(".swap-strip")).toContainText("Buch");
+  await expect(page.locator(".handover")).toHaveCount(0);
+});
