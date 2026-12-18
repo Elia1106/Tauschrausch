@@ -250,12 +250,17 @@ for (const engine of ["chromium", "webkit"])
       [360, 800],
       [390, 844],
       [768, 1024],
+      [1280, 631],
       [1440, 900],
     ]) {
       const p = await b.newPage({ viewport: { width, height } });
       await p.goto(base);
       await p.locator("article").first().waitFor();
       await expect(p.locator(".intro h1")).toBeInViewport();
+      await expect(p.locator(".intro .action")).toBeInViewport();
+      await expect(p.locator(".discovery")).not.toBeInViewport();
+      await p.locator("#splash").waitFor({ state: "hidden" });
+      await p.screenshot({ path: ".local/full-" + engine + width + ".png" });
       await p.locator(".intro .action").click();
       await expect(p.getByLabel("Suche")).toBeInViewport();
       expect(

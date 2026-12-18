@@ -11,8 +11,11 @@
 .brand {
   letter-spacing: -0.035em;
 }
+:root {
+  --top-height: 88px;
+}
 .top {
-  min-height: 88px;
+  min-height: var(--top-height);
 }
 .desktop-links,
 .access {
@@ -80,12 +83,13 @@ sup {
   display: grid;
   grid-template-columns: 40% 60%;
   grid-template-rows: 1fr auto auto 1fr;
-  padding: min(5vw, 80px) 0 min(4vw, 64px);
+  min-height: calc(100vh - var(--top-height) - 1px);
+  min-height: calc(100svh - var(--top-height) - 1px);
   row-gap: 0;
 }
 .intro h1 {
   grid-area: 2/1;
-  font-size: min(6.55vw, 90px);
+  font-size: min(6.7vw, 90px);
   font-weight: 790;
   line-height: 0.98;
   letter-spacing: -0.043em;
@@ -495,8 +499,11 @@ fieldset.cats {
   }
 }
 @media (max-width: 880px) {
-  .top {
-    min-height: 66px;
+  :root {
+    --top-height: 66px;
+  }
+  .intro {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom));
   }
   .desktop-links,
   .access,
@@ -557,8 +564,9 @@ fieldset.cats {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 23px;
-    padding: 32px 0;
+    padding-top: 12px;
   }
   .intro h1 {
     font-size: clamp(42px, 13.5vw, 74px);
