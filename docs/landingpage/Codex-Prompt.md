@@ -15,7 +15,7 @@ Wir präsentieren im Basislehrjahr unsere Tauschbörse. Im ursprünglichen Busin
 
 ### Kopfbereich und Einstieg
 
-Oben links die Wortmarke «Swaply» neben dem runden Tauschsymbol. In der Mitte Sprunglinks «Das Projekt», «So funktioniert’s», «Werbung», «Team». Rechts die schwarze Schaltfläche «Zur App ↗». Verwende für beide App-Links exakt https://tauschrausch-production.up.railway.app/#/ und prüfe die öffentliche Zielseite.
+Oben links die Wortmarke «Swaply» neben dem runden Tauschsymbol. In der Mitte Sprunglinks «Das Projekt», «So funktioniert’s», «Werbung», «Team». Rechts die schwarze Schaltfläche «Zur App ↗». Verwende für beide App-Links exakt https://swaply.up.railway.app/#/ und prüfe die öffentliche Zielseite.
 
 Übernimm den Hero der Swaply-App mit weissem Hintergrund, grosser schwarzer Schrift links und dem freigestellten Tauschmotiv aus Rucksack, Kamera und Sneakers rechts. Die Kopfzeile zeigt das runde schwarze Logo mit dem weissen Phosphor-Repeat-Symbol.
 
