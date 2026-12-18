@@ -152,3 +152,65 @@ test("Gastansicht ohne Profilort und Bewertung", async ({ page }) => {
   await page.getByRole("button", { name: "Blockieren" }).click();
   await expect(page).toHaveURL(/#\/login$/);
 });
+
+test("Entdecken ohne eigene Angebote, mobiler Footer und Kalenderexport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await fixture(page, {
+    items: [item, { ...item, id: "own", title: "Mein Buch", owner: "viewer" }],
+    deals: [
+      {
+        id: "meeting",
+        a: "viewer",
+        b: "lea",
+        item: "a",
+        title: "Rucksack",
+        state: "Match bestätigt",
+        bundle: [],
+        changed: "2026-12-18T08:00:00Z",
+        meet: {
+          ok: true,
+          place: "Fussballplatz in Alpnach",
+          time: "2027-09-11T13:00:00Z",
+        },
+      },
+    ],
+  });
+  await page.goto(base + "#/");
+  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("article")).toContainText("Rucksack");
+  await expect(page.locator("#footer-links")).toBeHidden();
+  await page.locator("footer").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".local/footer-check.png" });
+  await page.getByRole("button", { name: "Hilfe & Infos" }).click();
+  await expect(page.locator("#footer-links")).toBeVisible();
+  await page.goto(base + "#/deal/meeting");
+  const button = page.getByRole("button", { name: "In Kalender eintragen" });
+  await expect(button).toBeVisible();
+  await page.screenshot({ path: ".local/calendar-check.png" });
+  const download = page.waitForEvent("download");
+  await button.click();
+  expect((await download).suggestedFilename()).toBe("Uebergabe.ics");
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await expect(page.locator("#footer-links a").first()).toBeVisible();
+});
+
+test("Profil und einziges Angebot schliessen bündig ab", async ({ page }) => {
+  await page.setViewportSize({ width: 1265, height: 940 });
+  await fixture(page, {
+    items: [item],
+    reviews: [],
+    people: [snapshot.people[0], { ...sample, town: "", total: 0 }],
+  });
+  const bottom = async (selector) =>
+    page.locator(selector).evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(
+    Math.abs(
+      (await bottom(".member-identity")) - (await bottom(".member-offers")),
+    ),
+  ).toBeLessThan(1);
+  await page
+    .locator(".member-layout")
+    .screenshot({ path: ".local/profile-aligned.png" });
+});

@@ -328,6 +328,7 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
   const extra = cats.filter((_, j) => ![0, 1, 8, 4].includes(j));
   const list = data.items.filter(
     (i) =>
+      i.owner !== me &&
       i.state === "Verfügbar" &&
       (!f.cat || f.cat === i.category) &&
       (!f.mode || f.mode === (i.gift ? "Gratis" : "Tauschen")) &&
@@ -510,7 +511,7 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
           town={f.town}
           hint={sort === "Für dich" ? h : ""}
         />
-      ) : (
+      ) : data.more ? null : (
         <h3>
           Keine Treffer. Erweitere den Umkreis oder entferne einen Filter.
         </h3>
@@ -1174,10 +1175,10 @@ function Trade({ d }: { d: Deal }) {
           {m.ok && match && (
             <button
               type="button"
-              style={{ display: "inline", minHeight: 32, padding: 4 }}
+              className="primary calendar-export"
               onClick={() => calendar(d.id, m.time, m.place)}
             >
-              Kalenderexport
+              {icon("calendar")}In Kalender eintragen
             </button>
           )}
           {!m.ok && m.by !== me && s === "Match bestätigt" && (
@@ -2359,6 +2360,39 @@ const info: Record<string, string[]> = {
     "Schulprojekt im Basislehrjahr. Betreiberangaben und Kontaktadresse stehen noch aus.",
   ],
 };
+function Footer() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (open)
+      document
+        .getElementById("footer-links")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+  return (
+    <footer className="wrap">
+      <a href="https://www.swisstopo.admin.ch/de/amtliches-ortschaftenverzeichnis">
+        Ortschaften © swisstopo
+      </a>
+      {demo && <b>Lokale Demo</b>}
+      <button
+        type="button"
+        className="footer-toggle"
+        aria-controls="footer-links"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        Hilfe & Infos {icon(open ? "caret-up" : "caret-down")}
+      </button>
+      <div id="footer-links">
+        {Object.entries(info).map(([k, v]) => (
+          <Link key={k} to={"/" + k}>
+            {v[0]}
+          </Link>
+        ))}
+      </div>
+    </footer>
+  );
+}
 function App() {
   const [raw, update] = useState<Data>(),
     [, refreshChats] = useState(0),
@@ -2828,17 +2862,7 @@ function App() {
         )}
         <div key={path}>{content}</div>
       </main>
-      <footer className="wrap">
-        <a href="https://www.swisstopo.admin.ch/de/amtliches-ortschaftenverzeichnis">
-          Ortschaften © swisstopo
-        </a>
-        {demo && <b>Lokale Demo</b>}
-        {Object.entries(info).map(([k, v]) => (
-          <Link key={k} to={"/" + k}>
-            {v[0]}
-          </Link>
-        ))}
-      </footer>
+      <Footer key={path} />
     </Context.Provider>
   );
 }

@@ -1193,3 +1193,63 @@ footer.wrap {
     pointer-events: auto;
   }
 }
+
+.footer-toggle {
+  display: none;
+}
+#footer-links {
+  display: contents;
+}
+.trade .calendar-export {
+  margin: 12px 0 0;
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 18px;
+}
+.trade .calendar-export i.ph {
+  font-size: 20px;
+}
+@media (max-width: 650px) {
+  .trade .calendar-export {
+    width: 100%;
+  }
+  footer.wrap {
+    margin-top: 20px;
+    padding: 4px 0;
+    gap: 0 10px;
+    font-size: 12px;
+    justify-content: space-between;
+  }
+  footer.wrap > a {
+    font-weight: 500;
+  }
+  .footer-toggle {
+    display: flex;
+    padding: 0;
+    gap: 5px;
+    font-size: 13px;
+    min-height: 44px;
+    color: var(--ink);
+  }
+  .footer-toggle i.ph {
+    font-size: 15px;
+  }
+  #footer-links {
+    display: none;
+  }
+  .footer-toggle[aria-expanded="true"] + #footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 0 16px;
+    padding-bottom: 8px;
+  }
+  #footer-links a {
+    padding: 9px 0;
+    font-weight: 550;
+  }
+}
+
+#footer-links {
+  scroll-margin-bottom: calc(85px + env(safe-area-inset-bottom));
+}

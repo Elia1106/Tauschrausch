@@ -37,7 +37,7 @@ main.wrap:has(.member-layout) {
   align-items: center;
   padding: 38px clamp(18px, 2vw, 28px) 18px;
   text-align: center;
-  align-self: start;
+  align-self: stretch;
 }
 .member-photo {
   display: block;
@@ -139,7 +139,7 @@ main.wrap:has(.member-layout) {
   gap: 20px;
   grid-template-rows: auto 1fr;
   min-width: 0;
-  align-self: start;
+  align-self: stretch;
 }
 .member-reviews {
   padding: 31px 35px;
@@ -248,6 +248,13 @@ main.wrap:has(.member-layout) {
 }
 .member-offers .grid article a {
   padding-bottom: 12px;
+}
+@media (min-width: 881px) {
+  .member-identity:has(+ .member-content .member-offers):not(
+      :has(+ .member-content article:nth-child(3))
+    ) {
+    justify-content: center;
+  }
 }
 @media (max-width: 1050px) {
   .member-reviews,
