@@ -307,6 +307,10 @@ test("Ein Chat pro Person und eigene Termine pro Tausch", async ({ page }) => {
   await page.getByText("Chat öffnen").click();
   await expect(page.locator(".log p")).toHaveCount(3);
   await expect(page.locator("aside")).toContainText("Fussballplatz");
+  await expect(page.locator("aside .map-link")).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Fussballplatz/,
+  );
   await page
     .locator(".conversation")
     .screenshot({ path: ".local/chat-termin.png" });
@@ -314,6 +318,10 @@ test("Ein Chat pro Person und eigene Termine pro Tausch", async ({ page }) => {
   await expect(page.locator("aside")).toHaveCount(0);
   await page.getByText("Treffpunkt vorschlagen").click();
   await page.locator("[name=place]").fill("Bahnhof Luzern");
+  await expect(page.locator(".map-link")).toHaveAttribute(
+    "href",
+    "https://www.google.com/maps/search/?api=1&query=Bahnhof%20Luzern",
+  );
   await page
     .locator(".conversation")
     .screenshot({ path: ".local/chat-plan.png" });

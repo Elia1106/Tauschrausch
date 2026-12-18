@@ -1120,15 +1120,15 @@ function MeetingMap({ place }: { place: string }) {
     <a
       className="map-link"
       href={
-        "https://www.openstreetmap.org/search?query=" +
+        "https://www.google.com/maps/search/?api=1&query=" +
         encodeURIComponent(place.trim())
       }
       target="_blank"
       rel="noreferrer"
-      aria-label={"Auf OpenStreetMap suchen: " + place}
+      aria-label={"In Google Maps öffnen: " + place}
     >
       {pin}
-      <span>Karte öffnen {icon("arrow-up-right")}</span>
+      <span>Google Maps öffnen {icon("arrow-up-right")}</span>
     </a>
   ) : (
     pin
