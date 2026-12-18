@@ -1134,3 +1134,28 @@ footer.wrap {
     max-height: 345px;
   }
 }
+
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #eee;
+}
+.mail .chat-row .person {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.delete-chat {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border-radius: 50%;
+  font-size: 21px;
+  padding: 0;
+}
+.delete-chat:hover {
+  background: #eee;
+}

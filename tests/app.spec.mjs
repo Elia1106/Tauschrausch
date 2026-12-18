@@ -199,6 +199,15 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await expect(s.locator("h1")).toHaveText("Übergabe ausstehend");
   await click(s, "Übergabe erfolgt");
   await expect(m.locator("h1")).toHaveText("Abgeschlossen");
+  const chat = "Babykleider-Paket Grösse 56–68";
+  await m.goto(base + "/#/chats");
+  await m.getByRole("button", { name: "Chat löschen – " + chat }).click();
+  await expect(m.getByText(chat)).toHaveCount(0);
+  await m.reload();
+  await expect(m.locator("h1")).toHaveText("Chats");
+  await expect(m.getByText(chat)).toHaveCount(0);
+  await s.goto(base + "/#/chats");
+  await expect(s.getByText(chat)).toBeVisible();
 });
 for (const engine of ["chromium", "webkit"])
   test(engine + " Gast", async ({ browser }) => {

@@ -793,16 +793,30 @@ function splitNotifications(data: Data) {
   return { inbox, unreadChats };
 }
 
-function Chats({ unread }: { unread: Map<string, number> }) {
+function closedChat(d: Data["deals"][number]) {
+  return d.state === "Abgeschlossen" || d.state === "Storniert";
+}
+
+function Chats({
+  unread,
+  remove,
+  hiddenIds,
+}: {
+  hiddenIds: Set<string>;
+  unread: Map<string, number>;
+  remove: (id: string) => void;
+}) {
   const { data, me, person } = useApp();
-  const chats = data.deals.filter((d) =>
-    [
-      "Match bestätigt",
-      "Übergabe ausstehend",
-      "Abgeschlossen",
-      "Storniert",
-      "Rückfrage",
-    ].includes(d.state),
+  const chats = data.deals.filter(
+    (d) =>
+      !hiddenIds.has(d.id) &&
+      [
+        "Match bestätigt",
+        "Übergabe ausstehend",
+        "Abgeschlossen",
+        "Storniert",
+        "Rückfrage",
+      ].includes(d.state),
   );
   return (
     <section className="mail">
@@ -818,22 +832,44 @@ function Chats({ unread }: { unread: Map<string, number> }) {
         const link = "/deal/" + d.id;
         const count = unread.get(link);
         return (
-          <Link key={d.id} className="person" to={link}>
-            <Avatar id={other} />
-            <div>
-              <b>{person(other)?.name}</b>
-              <span>{d.title}</span>
-              <small>
-                {d.state} · {date(d.changed)}
-              </small>
-            </div>
-            {!!count && (
-              <strong className="chat-count" title={count + " ungelesen"}>
-                {count}
-              </strong>
+          <div className="chat-row" key={d.id}>
+            <Link className="person" to={link}>
+              <Avatar id={other} />
+              <div>
+                <b>{person(other)?.name}</b>
+                <span>{d.title}</span>
+                <small>
+                  {d.state} · {date(d.changed)}
+                </small>
+              </div>
+              {!!count && (
+                <strong className="chat-count" title={count + " ungelesen"}>
+                  {count}
+                </strong>
+              )}
+              {icon("caret-right")}
+            </Link>
+            {closedChat(d) && (
+              <button
+                type="button"
+                className="delete-chat"
+                aria-label={"Chat löschen – " + d.title}
+                title="Chat löschen"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Chat zu «" +
+                        d.title +
+                        "» in diesem Browser löschen? Der Verlauf bleibt für die andere Person und auf anderen Geräten sichtbar. Deine Bewertungen und der Abschluss bleiben erhalten.",
+                    )
+                  )
+                    remove(d.id);
+                }}
+              >
+                {icon("trash")}
+              </button>
             )}
-            {icon("caret-right")}
-          </Link>
+          </div>
         );
       })}
     </section>
@@ -2188,10 +2224,35 @@ const info: Record<string, string[]> = {
   ],
 };
 function App() {
-  const [data, update] = useState<Data>(),
+  const [raw, update] = useState<Data>(),
+    [, refreshChats] = useState(0),
     [error, fail] = useState(""),
     [f, set] = useState<Filter>(clear),
     [offline, off] = useState(!navigator.onLine);
+  const chatKey = (id: string) => "tauschrausch:hidden:" + raw?.me + ":" + id;
+  const hidden = new Set<string>();
+  try {
+    for (const deal of raw?.deals ?? []) {
+      if (closedChat(deal) && localStorage.getItem(chatKey(deal.id)))
+        hidden.add(deal.id);
+    }
+  } catch {
+    /* Storage disabled. Keep chats visible. */
+  }
+  const data =
+    raw && hidden.size
+      ? { ...raw, messages: raw.messages.filter((m) => !hidden.has(m.deal)) }
+      : raw;
+  function removeChat(id: string) {
+    try {
+      localStorage.setItem(chatKey(id), "1");
+      refreshChats((n) => n + 1);
+    } catch {
+      window.alert(
+        "Chat konnte nicht gelöscht werden. Bitte erlaube das Speichern im Browser.",
+      );
+    }
+  }
   const go = useNavigate(),
     { pathname: path } = useLocation(),
     [, route, id, back] = path.split("/"),
@@ -2381,6 +2442,7 @@ function App() {
       </section>
     );
   const { inbox, unreadChats } = splitNotifications(data);
+  for (const id of hidden) unreadChats.delete("/deal/" + id);
   const mailCount = inbox.filter((x) => !x.seen).length;
   const i = data.items.find((x) => x.id === id),
     d = data.deals.find((x) => x.id === id),
@@ -2408,7 +2470,7 @@ function App() {
         }
       />
     ) : page === "chats" ? (
-      <Chats unread={unreadChats} />
+      <Chats unread={unreadChats} remove={removeChat} hiddenIds={hidden} />
     ) : page === "deal" && d ? (
       <Trade d={d} />
     ) : page === "saved" ? (
