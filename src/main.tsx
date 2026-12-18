@@ -203,115 +203,24 @@ function jumpToMarket() {
   });
 }
 const showHero = import.meta.env.VITE_SHOW_HERO !== "false";
-function Hero({ browse }: { browse: (gift: boolean) => void }) {
-  const { data } = useApp();
-  const [gift, mode] = useState(false),
-    [slide, move] = useState(0);
-  const examples = gift
-    ? [
-        ["#1", "Babykleider"],
-        ["#4", "Holzspielzeug"],
-        ["#14", "Keramiktassen"],
-      ]
-    : [
-        ["#0", "Wanderrucksack"],
-        ["#10", "Analogkamera"],
-        ["#3", "Laufrad"],
-      ];
-  const [image, caption] = examples[slide];
-  const hasGifts = data.items.some((i) => i.state === "Verfügbar" && i.gift);
-  const benefits = gift
-    ? [
-        "Gib weiter, was du nicht mehr brauchst",
-        "Verschenke ohne Gegenleistung",
-        "Wähle selbst, wer deinen Artikel bekommt",
-      ]
-    : [
-        "Finde Angebote in deiner Nähe",
-        "Tausche einen oder mehrere Artikel auf einmal",
-        "Vereinbare die Übergabe direkt im Chat",
-      ];
+function Hero() {
   return (
     <div className="intro">
-      <div className="pitch">
-        <div className="modes">
-          {["Tauschen", "Verschenken"].map((label, j) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={gift === (j === 1)}
-              onClick={() => {
-                mode(j === 1);
-                move(0);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <h1>
-          {gift ? (
-            <>
-              Mach anderen
-              <br />
-              <em>eine Freude.</em>
-            </>
-          ) : (
-            <>
-              Gib Dingen ein
-              <br />
-              <em>zweites Leben.</em>
-            </>
-          )}
-        </h1>
-        <ul>
-          {benefits.map((point) => (
-            <li key={point}>
-              {icon("check")}
-              {point}
-            </li>
-          ))}
-        </ul>
-        {!gift || hasGifts ? (
-          <button type="button" className="action" onClick={() => browse(gift)}>
-            {icon("sparkle")}
-            {gift ? "Gratisangebote ansehen" : "Angebote entdecken"}
-          </button>
-        ) : (
-          <Link className="action" to="/edit">
-            {icon("plus")}Artikel einstellen
-          </Link>
-        )}
-      </div>
-      <div className="spotlight">
-        <Link
-          className="feature-link"
-          to="/help"
-          aria-label={"So funktioniert’s · Beispiel " + caption}
-        >
-          <Photo path={image} title={"Beispielbild · " + caption} />
-          <span className="byline">
-            <span className="avatar">{icon(gift ? "gift" : "repeat")}</span>
-            <span>So geht’s</span>
-          </span>
-        </Link>
-        <div className="slide-controls">
-          {[-1, 1].map((dir) => (
-            <button
-              type="button"
-              aria-label={
-                dir === 1 ? "Nächstes Beispiel" : "Vorheriges Beispiel"
-              }
-              key={dir}
-              onClick={() =>
-                move((slide + dir + examples.length) % examples.length)
-              }
-            >
-              {icon(dir === 1 ? "arrow-right" : "arrow-left")}
-            </button>
-          ))}
-        </div>
-      </div>
+      <h1>
+        Tausch dich
+        <br />
+        glücklich.
+      </h1>
+      <img
+        src="/tauschkreis.png"
+        alt="Rucksack, Kamera und Sneakers im Tausch"
+        width="1983"
+        height="793"
+        fetchPriority="high"
+      />
+      <button className="action" type="button" onClick={jumpToMarket}>
+        Entdecken {icon("arrow-right")}
+      </button>
     </div>
   );
 }
@@ -325,7 +234,8 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
     ...data.items.filter((i) => i.owner === me).map((i) => i.wish),
   ].join(",");
   const f = filter;
-  const extra = cats.filter((_, j) => ![0, 1, 8, 4].includes(j));
+  const quick = [cats[0], cats[1], cats[7], cats[8], cats[4]];
+  const extra = cats.filter((c) => !quick.includes(c));
   const list = data.items.filter(
     (i) =>
       i.owner !== me &&
@@ -358,14 +268,7 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
   );
   return (
     <>
-      {showHero && (
-        <Hero
-          browse={(gift) => {
-            set({ ...clear, mode: gift ? "Gratis" : "" });
-            requestAnimationFrame(jumpToMarket);
-          }}
-        />
-      )}
+      {showHero && <Hero />}
       <div className="discovery" id="angebote" tabIndex={-1}>
         {showHero ? <h2>Entdecken</h2> : <h1>Entdecken</h1>}
         <div className="tools">
@@ -380,29 +283,12 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
             />
           </label>
           <button
-            className="location"
             type="button"
-            aria-expanded={open}
-            onClick={() => {
-              toggle(true);
-              requestAnimationFrame(() =>
-                document
-                  .querySelector<HTMLInputElement>(".panel .town input")
-                  ?.focus(),
-              );
-            }}
-          >
-            {icon("map-pin")}
-            <span>
-              {f.town
-                ? f.town.slice(5) + (f.radius ? " · " + f.radius + " km" : "")
-                : "Alle Orte"}
-            </span>
-            {icon("caret-down")}
-          </button>
-          <button
-            type="button"
-            className="filter-toggle"
+            className={
+              f.town || f.quality || f.mode === "Tauschen"
+                ? "filter-toggle active"
+                : "filter-toggle"
+            }
             aria-expanded={open}
             aria-label="Filter"
             onClick={() => toggle(!open)}
@@ -411,17 +297,27 @@ function Feed({ filter, set }: { filter: Filter; set: (v: Filter) => void }) {
           </button>
         </div>
         <fieldset className="cats" aria-label="Kategorien">
-          {["", cats[0], cats[1], cats[8], cats[4]].map((c) => (
+          {["", ...quick].map((c) => (
             <button
               type="button"
               key={c}
-              aria-pressed={c === f.cat}
-              className={c === f.cat ? "active" : ""}
-              onClick={() => set({ ...f, cat: c })}
+              aria-pressed={c === f.cat && (c !== "" || !f.mode)}
+              className={c === f.cat && (c !== "" || !f.mode) ? "active" : ""}
+              onClick={() => set({ ...f, cat: c, mode: c ? f.mode : "" })}
             >
               {c || "Alle"}
             </button>
           ))}
+          <button
+            type="button"
+            aria-pressed={f.mode === "Gratis"}
+            className={f.mode === "Gratis" ? "active" : ""}
+            onClick={() =>
+              set({ ...f, mode: f.mode === "Gratis" ? "" : "Gratis" })
+            }
+          >
+            Gratis
+          </button>
           <select
             aria-label="Weitere Kategorien"
             value={extra.includes(f.cat) ? f.cat : ""}
