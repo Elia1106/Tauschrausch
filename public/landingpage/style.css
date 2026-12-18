@@ -877,36 +877,3 @@ html:has(#viewer[open]) {
   outline: 2px solid #888;
   outline-offset: 1px;
 }
-
-/* From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/fuzzy-bullfrog-72
-MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü) */
-body.swaply :is(button, .cta):not(:disabled, [aria-disabled="true"]) {
-  transition: letter-spacing 0.5s ease, background-color 0.5s ease,
-    color 0.5s ease, box-shadow 0.5s ease, translate 0.5s ease;
-}
-@media (hover: hover) {
-  body.swaply :is(button, .cta):not(:disabled, [aria-disabled="true"]):hover {
-    background-color: #000;
-    color: white;
-    letter-spacing: 3px;
-    box-shadow: 0 7px 29px rgb(0 0 0 / 30%);
-  }
-}
-body.swaply :is(button, .cta):not(:disabled, [aria-disabled="true"]):active {
-  background-color: #000;
-  color: white;
-  letter-spacing: 3px;
-  box-shadow: 0 0 0 transparent;
-  translate: 0 10px;
-  transition-duration: 100ms;
-}
-body.swaply :is(.video-expand, .video-back span) {
-  letter-spacing: normal !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  body.swaply :is(button, .cta):not(:disabled, [aria-disabled="true"]) {
-    translate: none;
-    letter-spacing: normal;
-    transition: none;
-  }
-}
