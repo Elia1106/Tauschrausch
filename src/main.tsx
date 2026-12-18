@@ -2746,7 +2746,7 @@ const info: Record<string, string[]> = {
   ],
   terms: [
     "Nutzungsbedingungen",
-    "Entwurf v1 · Mit der Zustimmung bei der Registrierung akzeptierst du diese Regeln. Tauschrausch vermittelt kostenlos zwischen Privatpersonen. Du bist für Beschreibung, Zustand, Qualität und Funktion deiner Artikel verantwortlich. Ihr organisiert Treffen, Abholung und Versand selbst. Soweit gesetzlich zulässig schliessen wir die Haftung für Mängel, Transport, Versand, Schäden, verlorene Sendungen und Streitigkeiten aus.",
+    "Entwurf v1 · Mit der Zustimmung bei der Registrierung akzeptierst du diese Regeln. Swaply vermittelt kostenlos zwischen Privatpersonen. Du bist für Beschreibung, Zustand, Qualität und Funktion deiner Artikel verantwortlich. Ihr organisiert Treffen, Abholung und Versand selbst. Soweit gesetzlich zulässig schliessen wir die Haftung für Mängel, Transport, Versand, Schäden, verlorene Sendungen und Streitigkeiten aus.",
   ],
   privacy: [
     "Datenschutz",
@@ -3148,7 +3148,7 @@ function App() {
       <header>
         <div className={"wrap top" + (!me ? " logged-out" : "")}>
           <Link to="/" className="brand">
-            <em>{icon("repeat")}</em>Tauschrausch
+            <em>{icon("repeat")}</em>Swaply
           </Link>
           <div className="desktop-links">
             <Link

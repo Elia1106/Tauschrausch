@@ -1,4 +1,4 @@
-# Tauschrausch
+# Swaply
 
 Kostenlos tauschen oder verschenken. Die anbietende Person wählt die Gegenartikel aus. Beide Seiten sehen vor der Zusage das ganze Paket.
 

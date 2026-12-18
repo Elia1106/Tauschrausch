@@ -451,7 +451,9 @@ test("Schwarzer Startbildschirm nur beim Öffnen der Website", async ({
   });
   await fixture(page);
   const splash = page.locator("#splash");
-  await expect(splash).toHaveText("Tauschrausch");
+  await expect(page).toHaveTitle("Swaply · Marktplatz");
+  await expect(page.locator(".brand")).toHaveText("Swaply");
+  await expect(splash).toHaveText("Swaply");
   await expect(splash).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await expect(splash).toHaveCSS("color", "rgb(255, 255, 255)");
   await page.screenshot({ path: ".local/start-mobile.png" });
