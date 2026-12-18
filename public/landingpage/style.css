@@ -413,12 +413,100 @@ dd {
 }
 .end {
   background: var(--ink);
-  padding: 94px 16px;
-  text-align: center;
   color: white;
+  overflow: hidden;
 }
-.end .cta {
-  margin: 32px auto 0;
+.end-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(86%, 1240px);
+  margin: auto;
+  padding: clamp(48px, 4.4vw, 68px) 0;
+}
+.end h2 {
+  font-size: min(5vw, 70px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.end p {
+  color: #eee;
+  margin: 16px 0 26px;
+  font-size: 19px;
+}
+.end .cta:focus-visible {
+  outline-color: white;
+}
+.swap-pair {
+  display: flex;
+  align-items: center;
+  gap: min(1.5vw, 24px);
+}
+.swap-pair span {
+  padding: 8px 8px 14px;
+  border-radius: 17px;
+  background: white;
+  color: var(--ink);
+  font-size: clamp(13px, 1.33vw, 17px);
+  font-weight: 650;
+  text-align: center;
+  box-shadow: 0 15px 32px #0003;
+  transform: rotate(-7deg);
+}
+.swap-pair span:last-child {
+  transform: rotate(7deg);
+}
+.swap-pair span::before {
+  content: "";
+  display: block;
+  width: min(13.6vw, 192px);
+  aspect-ratio: 1;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  background: url("assets/goods.png") 33.333% 25% / 400% 500%;
+}
+.swap-pair span:last-child::before {
+  background-position: 0 0;
+}
+.swap-pair b {
+  font: min(3.5vw, 48px) Arial, sans-serif;
+}
+@media (prefers-reduced-motion: no-preference) and (animation-timeline: view()) {
+  .swap-pair span {
+    animation: card-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+  .swap-pair span:last-child {
+    animation-direction: reverse;
+  }
+  @keyframes card-rise {
+    from { translate: 0 8px; }
+    to { translate: 0 -8px; }
+  }
+}
+@media (max-width: 850px) {
+  .end-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 42px;
+  }
+  .end h2 {
+    font-size: min(9.2vw, 54px);
+  }
+  .swap-pair {
+    align-self: center;
+    gap: 2vw;
+  }
+  .swap-pair b {
+    font-size: 26px;
+  }
+  .swap-pair span {
+    font-size: clamp(11px, 3.25vw, 16px);
+  }
+  .swap-pair span::before {
+    width: min(30vw, 166px);
+  }
 }
 footer {
   padding: 36px 0;
@@ -590,9 +678,6 @@ footer,
   .roles {
     font-size: 16px;
     padding: 24px 18px;
-  }
-  .end {
-    padding: 64px 18px;
   }
   footer {
     flex-wrap: wrap;
