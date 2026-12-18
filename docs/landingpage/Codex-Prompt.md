@@ -15,7 +15,7 @@ Wir präsentieren im Basislehrjahr unsere Tauschbörse. Im ursprünglichen Busin
 
 ### Kopfbereich und Einstieg
 
-Oben links die Wortmarke «Swaply» neben dem runden Tauschsymbol. In der Mitte Sprunglinks «Das Projekt», «So funktioniert’s», «Film & Reel», «Team». Rechts die schwarze Schaltfläche «Zur App ↗». Verwende für beide App-Links exakt https://tauschrausch-production.up.railway.app/#/ und prüfe die öffentliche Zielseite.
+Oben links die Wortmarke «Swaply» neben dem runden Tauschsymbol. In der Mitte Sprunglinks «Das Projekt», «So funktioniert’s», «Werbung», «Team». Rechts die schwarze Schaltfläche «Zur App ↗». Verwende für beide App-Links exakt https://tauschrausch-production.up.railway.app/#/ und prüfe die öffentliche Zielseite.
 
 Übernimm den Hero der Swaply-App mit weissem Hintergrund, grosser schwarzer Schrift links und dem freigestellten Tauschmotiv aus Rucksack, Kamera und Sneakers rechts. Die Kopfzeile zeigt das runde schwarze Logo mit dem weissen Phosphor-Repeat-Symbol.
 
@@ -47,13 +47,17 @@ Titel «Vom ersten Klick bis zur Übergabe.» Baue einen bedienbaren Rundgang mi
 
 ### 03 / Film & Reel
 
-Titel «Ein Tausch, zwei Formate.» Darunter «Im Film begleiten wir Lukas und Elena vom ersten Klick bis zum Treffen. Für Instagram erzählen wir die Geschichte in 30 Sekunden.»
+Titel «Ein Tausch, zwei Formate.» Darunter «Im Film begleiten wir Lukas und Elena vom ersten Klick bis zum Treffen. Das 3D-Reel zeigt in 17 Sekunden, wie aus zwei Büchern ein Rucksack wird.»
 
-- Zwei echte HTML-Videoplayer mit controls, playsinline, passenden Postern und preload="none". Der Hauptfilm hat das Format 16:9 und dauert 1:46, das Reel 9:16 und 0:30. Videos vollständig und ohne Beschnitt darstellen. Kein Autoplay beim Aufruf. Wenn ein Video startet, das andere pausieren. Direkte Dateilinks als Alternative.
-- Unter dem Reel steht der Link «Auf Instagram ansehen ↗», sobald eine echte Beitrags- oder Reel-URL bekannt ist. Hinterlege sie einmal zentral in instagramPost. Bei fehlender URL nur das lokale Reel und «Reel separat öffnen ↗» anbieten. Keine erfundene URL, kein leeres #, kein automatisches Einbetten von Instagram. Weise in der Übergabe darauf hin, wenn der externe Link noch fehlt.
+- Zwei echte HTML-Videoplayer mit controls, playsinline, passenden Postern und preload="none". Der Hauptfilm hat das Format 16:9 und dauert 1:46, das Swaply-3D-Reel 9:16 und 0:17. Die ältere 30-Sekunden-Fassung bleibt als separater Link verfügbar. Videos vollständig und ohne Beschnitt darstellen. Kein Autoplay beim Aufruf. Wenn ein Video startet, das andere pausieren. Direkte Dateilinks als Alternative.
+- Unter dem Instagram-Post steht der Link «Auf Instagram ansehen ↗», sobald eine echte Beitrags- oder Reel-URL bekannt ist. Hinterlege sie einmal zentral in instagramPost. Bei fehlender URL das Originalbild Post1.png und «Beitrag als Bild öffnen ↗» anbieten. Keine erfundene URL, kein leeres #, kein automatisches Einbetten von Instagram. Weise in der Übergabe darauf hin, wenn der externe Link noch fehlt.
 - Ergänze einen aufklappbaren Text «Die Geschichte zum Nachlesen» mit der Handlung aus der Vorlage. Verwende Untertitel, falls eine geprüfte Datei vorliegt. Die beiden vorhandenen Videos tragen den ursprünglichen Projektnamen. Belasse sie unverändert.
 
-### 04 / Team & Technik
+### 04 / Social Media & Print
+
+Zeige «Vom Feed bis zum Plakat.» mit Post1.png, Flyer-A5.pdf und Swaply-Gipfel-A3.pdf. Nutze verlinkte Vorschaubilder und biete QR.png zum Herunterladen an. Der QR-Code führt auf die Hauptadresse.
+
+### 05 / Team & Technik
 
 Titel «Was hinter Swaply steckt.» Erkläre den Wechsel von Tauschrausch zu Swaply in einem Satz. Beschreibe anhand von docs/ki-protokoll.md, wie KI für Entwürfe, Code und Testfälle eingesetzt wurde und was das Team anschliessend getestet hat. Benenne die Rollen aus dem Businessplan, ohne Personen zu erfinden. EDB steht für Produktidee und Nutzerbedürfnisse, MMA für Gestaltung, Film und Social Media, INP für den Betrieb und INA für Entwicklung und Tests. Nenne echte Namen erst nach Bestätigung.
 
@@ -67,7 +71,7 @@ Grosse dunkle Fläche mit «Was gibst du weiter?» und «App öffnen ↗». Im F
 
 ## Gestaltung und Assets
 
-- Verwende die lokalen Motive aus assets/. tauschkreis.png ist das Hero-Motiv, goods.png die Produktübersicht und see.png das Foto im Projektabschnitt. Verwende die fünf echten App-Screens, Tauschrausch-Film.mp4, Tauschrausch-Reel.mp4 und die beiden gleichnamigen JPGs. Keine generischen Ersatzfotos und keine Stock-Wasserzeichen.
+- Verwende die lokalen Motive aus assets/. tauschkreis.png ist das Hero-Motiv, goods.png die Produktübersicht und see.png das Foto im Projektabschnitt. Verwende die fünf echten App-Screens, Tauschrausch-Film.mp4, Tauschrausch-Reel.mp4 und die beiden gleichnamigen JPGs sowie Swaply-3D-Reel.mp4 mit dem passenden PNG-Poster. Keine generischen Ersatzfotos und keine Stock-Wasserzeichen.
 - Nutze Weiss, fast schwarzes #0A0A0A und hellgraue Flächen #F6F6F6. Die Farben der Fotos und Filme bleiben erhalten. Verwende die lokalen Schriften Outfit und Phosphor mit den mitgelieferten Lizenzen. Setze Überschriften in Outfit mit Schriftgewicht 790 und enger Laufweite wie in der App.
 - Bei 1440 px Breite oben eine 88 px hohe Navigationsleiste mit feiner Trennlinie. Der Einstieg füllt die restliche erste Bildschirmhöhe aus. Inhalt bis 1280 px breit. Nutze 44 % der Fläche für die Überschrift mit bis zu 90 px Schriftgrösse und 56 % für das Foto der drei Gegenstände.
 - Unter 881 px steht der Inhalt mittig in einer Spalte. Zeige zuerst den Titel, dann das Tauschmotiv, den Einführungstext und die Film-Aktion. Die Wortmarke und der App-Link bleiben oben sichtbar. Auf Handys stehen die Medien und Schritte untereinander. Kein seitlicher Überlauf.

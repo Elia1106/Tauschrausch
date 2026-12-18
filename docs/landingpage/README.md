@@ -8,4 +8,6 @@ Der Quellcode samt Film, Reel, Screenshots und Schriften liegt in [public/landin
 
 Die schwarze Button-Animation gehört zur React-App. [Desktop-Vorschau](Swaply-Button-Desktop.png) · [Handy-Vorschau](Swaply-Button-Handy.png)
 
-In [site.js](../../public/landingpage/site.js) ist instagramPost noch leer. Bis der konkrete Link eingetragen ist, öffnet sich das Reel als lokale Videodatei.
+In [site.js](../../public/landingpage/site.js) ist instagramPost noch leer. Bis der konkrete Link eingetragen ist, öffnet sich der Beitrag als Bild.
+
+[Werbung](https://tauschrausch-production.up.railway.app/landingpage/#werbung) enthält das Instagram-Motiv, den Flyer, das Plakat und den QR-Code. Das 17-sekündige 3D-Reel steht neben dem Hauptfilm, die 30-Sekunden-Fassung bleibt separat verlinkt.
