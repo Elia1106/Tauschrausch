@@ -35,6 +35,7 @@ import "./style.css";
 import "./brand.css";
 import { MemberProfile } from "./MemberProfile";
 import "./button-motion.css";
+import { usePageBack } from "./usePageBack";
 const qualities = ["Neu", "Wie neu", "Gut", "Gebraucht", "Reparaturbedürftig"];
 const clear = { q: "", cat: "", mode: "", town: "", radius: "", quality: "" };
 const zone = "Europe/Zurich";
@@ -2042,7 +2043,9 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
     [photoStatus, setPhotoStatus] = useState<PhotoProgress | null>(null),
     block = pref("block", id),
     draft = pref("draft", "current"),
-    done = data.deals.filter((d) => d.state === "Abgeschlossen");
+    done = data.deals.filter(
+      (d) => d.state === "Abgeschlossen" && (d.a === id || d.b === id),
+    );
   if (!p)
     return (
       <p>
@@ -2093,9 +2096,10 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
   const reserved = data.items.filter(
     (i) => i.owner === id && i.state === "Reserviert",
   );
-  const swaps = done.filter((x) => !x.gift),
-    gifts = done.filter((x) => x.gift && x.b === me).length,
-    exchanged = swaps.reduce((n, d) => n + 1 + d.bundle.length, 0),
+  const total = data.more ? p.total : done.length,
+    given = done.filter((d) => d.gift && d.b === id).length,
+    received = done.filter((d) => d.gift && d.a === id).length,
+    swaps = done.length - given - received,
     pending = data.deals.filter((x) =>
       x.a === me
         ? x.state === "Vorschlag"
@@ -2148,7 +2152,8 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             <h1>{p.name}</h1>
             <small>
               {p.town ? p.town + " · " : ""}
-              {p.total} Abschlüsse · {rating(data, id)}
+              {total} {total === 1 ? "Abschluss" : "Abschlüsse"} ·{" "}
+              {rating(data, id)}
             </small>
           </div>
           <button
@@ -2313,19 +2318,27 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             <div>
               <h2>Meine Bilanz</h2>
               <p>
-                {swaps.length} getauscht · {gifts} verschenkt
+                {data.more ? (
+                  "Bilanz wird geladen …"
+                ) : (
+                  <>
+                    {swaps} getauscht · {given} verschenkt
+                    {received > 0 && ` · ${received} geschenkt bekommen`}
+                  </>
+                )}
               </p>
             </div>
             <div className="activity-blocks" aria-hidden="true">
               {Array.from({ length: 24 }, (_, i) => (
                 <span
                   key={"unit-" + String(24 - i)}
-                  className={i < Math.min(24, exchanged) ? "filled" : ""}
+                  className={i < total ? "filled" : ""}
                 />
               ))}
             </div>
             <div className="balance">
-              <strong>{exchanged}</strong> Artikel getauscht
+              <strong>{total}</strong>{" "}
+              {total === 1 ? "Abschluss" : "Abschlüsse"}
             </div>
           </div>
         </div>
@@ -2849,6 +2862,7 @@ function App() {
     }
   }
   const go = useNavigate(),
+    goBack = usePageBack(),
     { pathname: path, search } = useLocation(),
     [, route, id, back] = path.split("/"),
     page = route === "box" ? "chats" : route === "alerts" ? "postfach" : route,
@@ -3253,11 +3267,7 @@ function App() {
           </aside>
         )}
         {page && page !== "profile" && (
-          <button
-            type="button"
-            className="back"
-            onClick={() => (history.state?.idx ? go(-1) : go("/"))}
-          >
+          <button type="button" className="back" onClick={goBack}>
             {icon("arrow-left")}Zurück
           </button>
         )}

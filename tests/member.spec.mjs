@@ -387,11 +387,40 @@ test("Aktive Inserate stimmen mit dem Zähler überein, Abschlüsse bleiben in d
   await expect(page.locator(".summary-card p")).toHaveText(
     "1 getauscht · 1 verschenkt",
   );
-  await expect(page.locator(".balance")).toHaveText("2 Artikel getauscht");
+  await expect(page.locator(".balance")).toHaveText("2 Abschlüsse");
   await page.getByText("Pausierte Inserate (1)").click();
   await expect(page.getByText("Artikel Pausiert")).toBeVisible();
   await page.getByText("Reservierte Inserate (1)").click();
   await expect(page.getByText("Artikel Reserviert")).toBeVisible();
+});
+
+test("Die Bilanz zählt Pakete einmal und berücksichtigt beide Geschenkrichtungen", async ({
+  page,
+}) => {
+  const swap = {
+    state: "Abgeschlossen",
+    a: "viewer",
+    b: "lea",
+    gift: false,
+    bundle: ["a", "b"],
+  };
+  const gift = { ...swap, gift: true, bundle: [] };
+  const deals = [
+    ...Array.from({ length: 9 }, (_, i) => ({ ...swap, id: String(i) })),
+    { ...gift, id: "given", a: "lea", b: "viewer" },
+    { ...gift, id: "received" },
+    { ...swap, id: "cancelled", state: "Storniert" },
+  ];
+  await fixture(page, { deals });
+  await page.goto(base + "#/profile");
+  await expect(
+    page.locator(".dash-body small").filter({ hasText: "11 Abschlüsse" }),
+  ).toHaveCount(1);
+  await expect(page.locator(".summary-card p")).toHaveText(
+    "9 getauscht · 1 verschenkt · 1 geschenkt bekommen",
+  );
+  await expect(page.locator(".activity-blocks .filled")).toHaveCount(11);
+  await expect(page.locator(".balance")).toHaveText("11 Abschlüsse");
 });
 
 test("Alten Tausch ansehen und ohne neuen Chat zum Profil wechseln", async ({
