@@ -573,6 +573,66 @@ function rating(data: Data, id: string) {
         ")"
     : "Noch keine Bewertungen";
 }
+function Gallery({ item, zoom }: { item: Item; zoom: () => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  function move(step: number) {
+    const el = track.current;
+    if (!el || !el.clientWidth) return;
+    const count = item.pics.length;
+    const current = Math.round(el.scrollLeft / el.clientWidth);
+    const index = (current + step + count) % count;
+    el.scrollTo({
+      left: index * el.clientWidth,
+      behavior: Math.abs(index - current) > 1 ? "instant" : "auto",
+    });
+  }
+  return (
+    <div
+      className="gallery-frame"
+      role="group"
+      aria-label="Angebotsbilder"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          move(e.key === "ArrowLeft" ? -1 : 1);
+        }
+      }}
+    >
+      <div className="gallery" ref={track}>
+        {item.pics.map((p, index) => (
+          <button
+            type="button"
+            key={p}
+            aria-label={
+              item.pics.length > 1
+                ? "Foto " +
+                  (index + 1) +
+                  " von " +
+                  item.pics.length +
+                  " vergrössern"
+                : "Foto vergrössern"
+            }
+            onClick={zoom}
+          >
+            <Photo path={p} title={item.title} />
+          </button>
+        ))}
+      </div>
+      {item.pics.length > 1 &&
+        [-1, 1].map((step) => (
+          <button
+            type="button"
+            key={step}
+            className="gallery-arrow"
+            aria-label={step === 1 ? "Nächstes Bild" : "Vorheriges Bild"}
+            onClick={() => move(step)}
+          >
+            {icon(step === 1 ? "caret-right" : "caret-left")}
+          </button>
+        ))}
+    </div>
+  );
+}
 function Detail({ i }: { i: Item }) {
   const { me, data, person, run, go, login } = useApp(),
     [ask, set] = useState(false),
@@ -597,18 +657,7 @@ function Detail({ i }: { i: Item }) {
       );
   return (
     <div className="detail">
-      <div className="gallery">
-        {i.pics.map((p) => (
-          <button
-            type="button"
-            key={p}
-            aria-label="Foto vergrössern"
-            onClick={() => dialog.current?.showModal()}
-          >
-            <Photo path={p} title={i.title} />
-          </button>
-        ))}
-      </div>
+      <Gallery key={i.id} item={i} zoom={() => dialog.current?.showModal()} />
       <dialog ref={dialog}>
         <button type="button" onClick={() => dialog.current?.close()}>
           Schliessen

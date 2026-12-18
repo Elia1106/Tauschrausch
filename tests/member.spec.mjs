@@ -464,3 +464,42 @@ test("Schwarzer Startbildschirm nur beim Öffnen der Website", async ({
   await page.goto(base + "#/profile");
   await expect(splash).toBeHidden();
 });
+
+test("Angebotsbilder mit Pfeilen ohne Scrollbalken", async ({ page }) => {
+  await fixture(page, {
+    items: [
+      { ...item, pics: ["#0", "#3", "#4"] },
+      { ...item, id: "single" },
+    ],
+  });
+  await page.goto(base + "#/item/a");
+  const gallery = page.locator(".gallery"),
+    frame = page.locator(".gallery-frame");
+  const next = frame.getByLabel("Nächstes Bild"),
+    prev = frame.getByLabel("Vorheriges Bild");
+  const current = () =>
+    gallery.evaluate((el) =>
+      Math.round((el.scrollLeft / el.clientWidth) * 100),
+    );
+  await expect(page.locator("#splash")).toBeHidden();
+  for (const width of [1280, 390]) {
+    await page.evaluate(() => document.activeElement.blur());
+    await page.setViewportSize({ width, height: 844 });
+    await expect(gallery).toHaveCSS("scrollbar-width", "none");
+    await frame.screenshot({ path: ".local/gallery-" + width + ".png" });
+    await next.click();
+    await expect.poll(current).toBe(100);
+    await prev.click();
+    await expect.poll(current).toBe(0);
+    await prev.click();
+    await expect.poll(current).toBe(200);
+    await next.press("ArrowRight");
+    await expect.poll(current).toBe(0);
+  }
+  await gallery.locator("button").first().click();
+  await expect(page.locator("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.goto(base + "#/item/single");
+  await expect(gallery.locator("button")).toHaveCount(1);
+  await expect(frame.locator(".gallery-arrow")).toHaveCount(0);
+});
