@@ -1,6 +1,6 @@
 # Swaply · Landingpage
 
-[Projektseite öffnen](https://tauschrausch-production.up.railway.app/landingpage/) · [Web-App öffnen](https://tauschrausch-production.up.railway.app/)
+[Projektseite öffnen](https://tauschrausch-production.up.railway.app/landingpage/) · [Web-App öffnen](https://tauschrausch-production.up.railway.app/#/)
 
 Der Quellcode samt Film, Reel, Screenshots und Schriften liegt in [public/landingpage](../../public/landingpage/). Die Datei index.html lässt sich direkt im Browser öffnen. Der Vite-Build übernimmt diesen Ordner unverändert. Die relative Ordnerstruktur muss erhalten bleiben.
 

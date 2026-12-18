@@ -1,3 +1,10 @@
+// A downloaded copy has no local app server.
+if (location.protocol === "file:") {
+  for (const link of document.querySelectorAll('a[href="/#/"]')) {
+    link.href = "https://tauschrausch-production.up.railway.app/#/";
+  }
+}
+
 // URL des konkreten Instagram-Beitrags hier eintragen, sobald er veröffentlicht ist.
 const instagramPost = "";
 const instagram = document.querySelector("#insta");
