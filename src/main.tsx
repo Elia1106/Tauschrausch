@@ -2098,8 +2098,8 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
   );
   const total = data.more ? p.total : done.length,
     given = done.filter((d) => d.gift && d.b === id).length,
-    received = done.filter((d) => d.gift && d.a === id).length,
-    swaps = done.length - given - received,
+    swaps = done.filter((d) => !d.gift).length,
+    balance = swaps + given,
     pending = data.deals.filter((x) =>
       x.a === me
         ? x.state === "Vorschlag"
@@ -2323,7 +2323,6 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
                 ) : (
                   <>
                     {swaps} getauscht · {given} verschenkt
-                    {received > 0 && ` · ${received} geschenkt bekommen`}
                   </>
                 )}
               </p>
@@ -2332,13 +2331,12 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
               {Array.from({ length: 24 }, (_, i) => (
                 <span
                   key={"unit-" + String(24 - i)}
-                  className={i < total ? "filled" : ""}
+                  className={!data.more && i < balance ? "filled" : ""}
                 />
               ))}
             </div>
             <div className="balance">
-              <strong>{total}</strong>{" "}
-              {total === 1 ? "Abschluss" : "Abschlüsse"}
+              <strong>{data.more ? "…" : balance}</strong> insgesamt
             </div>
           </div>
         </div>

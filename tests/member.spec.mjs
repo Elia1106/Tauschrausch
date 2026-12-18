@@ -387,14 +387,14 @@ test("Aktive Inserate stimmen mit dem Zähler überein, Abschlüsse bleiben in d
   await expect(page.locator(".summary-card p")).toHaveText(
     "1 getauscht · 1 verschenkt",
   );
-  await expect(page.locator(".balance")).toHaveText("2 Abschlüsse");
+  await expect(page.locator(".balance")).toHaveText("2 insgesamt");
   await page.getByText("Pausierte Inserate (1)").click();
   await expect(page.getByText("Artikel Pausiert")).toBeVisible();
   await page.getByText("Reservierte Inserate (1)").click();
   await expect(page.getByText("Artikel Reserviert")).toBeVisible();
 });
 
-test("Die Bilanz zählt Pakete einmal und berücksichtigt beide Geschenkrichtungen", async ({
+test("Die Bilanz zählt Pakete einmal und nur selbst verschenkte Geschenke", async ({
   page,
 }) => {
   const swap = {
@@ -417,10 +417,10 @@ test("Die Bilanz zählt Pakete einmal und berücksichtigt beide Geschenkrichtung
     page.locator(".dash-body small").filter({ hasText: "11 Abschlüsse" }),
   ).toHaveCount(1);
   await expect(page.locator(".summary-card p")).toHaveText(
-    "9 getauscht · 1 verschenkt · 1 geschenkt bekommen",
+    "9 getauscht · 1 verschenkt",
   );
-  await expect(page.locator(".activity-blocks .filled")).toHaveCount(11);
-  await expect(page.locator(".balance")).toHaveText("11 Abschlüsse");
+  await expect(page.locator(".activity-blocks .filled")).toHaveCount(10);
+  await expect(page.locator(".balance")).toHaveText("10 insgesamt");
 });
 
 test("Alten Tausch ansehen und ohne neuen Chat zum Profil wechseln", async ({
