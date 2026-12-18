@@ -49,7 +49,7 @@ Titel «Vom ersten Klick bis zur Übergabe.» Baue einen bedienbaren Rundgang mi
 
 Titel «Ein Tausch, zwei Formate.» Darunter «Im Film begleiten wir Lukas und Elena vom ersten Klick bis zum Treffen. Das 3D-Reel zeigt in 17 Sekunden, wie aus zwei Büchern ein Rucksack wird.»
 
-- Zwei echte HTML-Videoplayer mit controls, playsinline, passenden Postern und preload="none". Der Hauptfilm hat das Format 16:9 und dauert 1:46, das Swaply-3D-Reel 9:16 und 0:17. Die ältere 30-Sekunden-Fassung bleibt als separater Link verfügbar. Videos vollständig und ohne Beschnitt darstellen. Kein Autoplay beim Aufruf. Wenn ein Video startet, das andere pausieren. Direkte Dateilinks als Alternative.
+- Zwei echte HTML-Videoplayer mit controls, playsinline, passenden Postern und preload="none". Der Hauptfilm hat das Format 16:9 und dauert 1:46, das Swaply-3D-Reel 9:16 und 0:17. Videos vollständig und ohne Beschnitt darstellen. Kein Autoplay beim Aufruf. Wenn ein Video startet, das andere pausieren. Direkte Dateilinks als Alternative.
 - Unter dem Instagram-Post steht der Link «Auf Instagram ansehen ↗», sobald eine echte Beitrags- oder Reel-URL bekannt ist. Hinterlege sie einmal zentral in instagramPost. Bei fehlender URL das Originalbild Post1.png und «Beitrag als Bild öffnen ↗» anbieten. Keine erfundene URL, kein leeres #, kein automatisches Einbetten von Instagram. Weise in der Übergabe darauf hin, wenn der externe Link noch fehlt.
 - Ergänze einen aufklappbaren Text «Die Geschichte zum Nachlesen» mit der Handlung aus der Vorlage. Verwende Untertitel, falls eine geprüfte Datei vorliegt. Die beiden vorhandenen Videos tragen den ursprünglichen Projektnamen. Belasse sie unverändert.
 
@@ -71,7 +71,7 @@ Grosse dunkle Fläche mit «Was gibst du weiter?» und «App öffnen ↗». Im F
 
 ## Gestaltung und Assets
 
-- Verwende die lokalen Motive aus assets/. tauschkreis.png ist das Hero-Motiv, goods.png die Produktübersicht und see.png das Foto im Projektabschnitt. Verwende die fünf echten App-Screens, Tauschrausch-Film.mp4, Tauschrausch-Reel.mp4 und die beiden gleichnamigen JPGs sowie Swaply-3D-Reel.mp4 mit dem passenden PNG-Poster. Keine generischen Ersatzfotos und keine Stock-Wasserzeichen.
+- Verwende die lokalen Motive aus assets/. tauschkreis.png ist das Hero-Motiv, goods.png die Produktübersicht und see.png das Foto im Projektabschnitt. Verwende die fünf echten App-Screens, Tauschrausch-Film.mp4 mit dem gleichnamigen JPG sowie Swaply-3D-Reel.mp4 mit dem passenden PNG-Poster. Keine generischen Ersatzfotos und keine Stock-Wasserzeichen.
 - Nutze Weiss, fast schwarzes #0A0A0A und hellgraue Flächen #F6F6F6. Die Farben der Fotos und Filme bleiben erhalten. Verwende die lokalen Schriften Outfit und Phosphor mit den mitgelieferten Lizenzen. Setze Überschriften in Outfit mit Schriftgewicht 790 und enger Laufweite wie in der App.
 - Bei 1440 px Breite oben eine 88 px hohe Navigationsleiste mit feiner Trennlinie. Der Einstieg füllt die restliche erste Bildschirmhöhe aus. Inhalt bis 1280 px breit. Nutze 44 % der Fläche für die Überschrift mit bis zu 90 px Schriftgrösse und 56 % für das Foto der drei Gegenstände.
 - Unter 881 px steht der Inhalt mittig in einer Spalte. Zeige zuerst den Titel, dann das Tauschmotiv, den Einführungstext und die Film-Aktion. Die Wortmarke und der App-Link bleiben oben sichtbar. Auf Handys stehen die Medien und Schritte untereinander. Kein seitlicher Überlauf.

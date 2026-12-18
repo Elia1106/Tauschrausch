@@ -91,16 +91,11 @@ function openViewer(link, source, fullscreen = false) {
   reel.pause();
   originVideo = source;
   player.src = link.href;
-  player.setAttribute("aria-label", source?.getAttribute("aria-label") || "Kurzfassung");
-  if (source) {
-    player.currentTime = source.ended ? 0 : source.currentTime;
-    player.muted = source.muted;
-    player.volume = source.volume;
-    player.playbackRate = source.playbackRate;
-  } else {
-    player.muted = false;
-    player.playbackRate = 1;
-  }
+  player.setAttribute("aria-label", source.getAttribute("aria-label"));
+  player.currentTime = source.ended ? 0 : source.currentTime;
+  player.muted = source.muted;
+  player.volume = source.volume;
+  player.playbackRate = source.playbackRate;
   expandButton.hidden = !document.fullscreenEnabled;
   viewer.showModal();
   if (fullscreen && document.fullscreenEnabled) expandViewer();
@@ -125,22 +120,20 @@ function closeViewer() {
 
 if (viewer.showModal) {
   for (const link of document.querySelectorAll(".movies a.textlink")) {
-    const video = link.closest("article").querySelector("video");
-    const source = video.querySelector("source").src === link.href ? video : null;
+    const source = link.closest("article").querySelector("video");
     link.setAttribute("aria-haspopup", "dialog");
     link.addEventListener("click", (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       openViewer(link, source);
     });
-    if (!source) continue;
     const frame = document.createElement("div");
     frame.className = "video-frame";
     const expand = expandButton.cloneNode(true);
-    expand.addEventListener("click", () => openViewer(link, video, true));
-    video.setAttribute("controlslist", "nofullscreen");
-    video.before(frame);
-    frame.append(video, expand);
+    expand.addEventListener("click", () => openViewer(link, source, true));
+    source.setAttribute("controlslist", "nofullscreen");
+    source.before(frame);
+    frame.append(source, expand);
   }
   expandButton.addEventListener("click", expandViewer);
   backButton.addEventListener("click", closeViewer);

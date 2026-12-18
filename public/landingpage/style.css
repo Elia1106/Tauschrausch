@@ -639,13 +639,6 @@ footer,
   }
 }
 
-.alternative {
-  display: inline-block;
-  margin-right: 8px;
-}
-.movies .textlink:first-of-type {
-  margin-right: 24px;
-}
 .campaign {
   padding-bottom: clamp(60px, 7vw, 110px);
 }
