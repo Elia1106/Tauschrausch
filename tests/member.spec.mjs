@@ -435,3 +435,32 @@ test("Alten Tausch ansehen und ohne neuen Chat zum Profil wechseln", async ({
   await expect(page.locator("form select[name=stars]")).toHaveCount(0);
   expect(writes).toEqual([]);
 });
+
+test("Schwarzer Startbildschirm nur beim Öffnen der Website", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const splash = document.querySelector("#splash");
+      for (const animation of splash.getAnimations({ subtree: true })) {
+        animation.pause();
+        animation.currentTime = 1100;
+      }
+    });
+  });
+  await fixture(page);
+  const splash = page.locator("#splash");
+  await expect(splash).toHaveText("Tauschrausch");
+  await expect(splash).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(splash).toHaveCSS("color", "rgb(255, 255, 255)");
+  await page.screenshot({ path: ".local/start-mobile.png" });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.screenshot({ path: ".local/start-desktop.png" });
+  await splash.evaluate((el) =>
+    el.getAnimations({ subtree: true }).forEach((a) => a.play()),
+  );
+  await expect(splash).toBeHidden();
+  await page.goto(base + "#/profile");
+  await expect(splash).toBeHidden();
+});

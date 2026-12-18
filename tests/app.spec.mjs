@@ -146,6 +146,32 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await snap(e, "03-auswahl");
   await click(e, "Verbindlichen Vorschlag senden");
   await expect(l.locator("h1")).toHaveText("Tauschvorschlag");
+  await click(l, "Änderung erbitten");
+  const reason =
+    "Könntest du bitte nur die Bücher und das Holzspielzeug auswählen?";
+  await l.locator(".change-request textarea").fill(reason);
+  await click(l, "Änderungswunsch senden");
+  await expect(e.locator("h1")).toHaveText("Änderungswunsch von Lukas");
+  await expect(e.locator(".revision-message .reason-note")).toHaveText(reason);
+  await expect(e.locator(".choices")).toHaveCount(0);
+  await e.locator(".bell").click();
+  await expect(e.locator(".mail .reason-note")).toHaveText(reason);
+  await click(e, reason);
+  await e.reload();
+  await expect(e.locator(".revision-message .reason-note")).toHaveText(reason);
+  await e.locator(".trade").screenshot({ path: ".local/revision.png" });
+  await click(e, "Vorschlag anpassen");
+  await expect(e.locator(".choices .checked")).toHaveCount(0);
+  await expect(e.locator(".revision-message .reason-note")).toHaveText(reason);
+  for (const t of [
+    "Holzspielzeug",
+    "Der kleine Wal",
+    "Fuchs im Herbst",
+    "Bär im Wald",
+  ])
+    await click(e, t);
+  await click(e, "Neuen Vorschlag senden");
+  await expect(l.locator("h1")).toHaveText("Tauschvorschlag");
   await snap(l, "04-bestaetigen");
   await l.setViewportSize({ width: 1440, height: 900 });
   await snap(l, "07-tausch");

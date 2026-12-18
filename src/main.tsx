@@ -1003,14 +1003,19 @@ function Inbox({ alerts }: { alerts: Data["alerts"] }) {
           deal && alert.body.endsWith(" · " + deal.title)
             ? alert.body.slice(0, -deal.title.length - 3)
             : "";
-        const description = event
-          ? (event === "Vorschlag" ? "Tauschvorschlag" : event) +
-            (sender ? " · " + sender : "")
-          : deal && alert.body.endsWith(" interessiert sich für " + deal.title)
-            ? (deal.gift ? "Gratisanfrage" : "Tauschanfrage") +
-              " von " +
-              (sender || "einem Mitglied")
-            : alert.body;
+        const revision =
+          event === "Änderung" && deal?.state === "Änderung" && deal.b === me;
+        const description = revision
+          ? "Änderungswunsch von " + (sender || "einem Mitglied")
+          : event
+            ? (event === "Vorschlag" ? "Tauschvorschlag" : event) +
+              (sender ? " · " + sender : "")
+            : deal &&
+                alert.body.endsWith(" interessiert sich für " + deal.title)
+              ? (deal.gift ? "Gratisanfrage" : "Tauschanfrage") +
+                " von " +
+                (sender || "einem Mitglied")
+              : alert.body;
         return (
           <Link
             className="person"
@@ -1028,6 +1033,9 @@ function Inbox({ alerts }: { alerts: Data["alerts"] }) {
             <div>
               {deal && <b>{deal.title}</b>}
               <span>{description}</span>
+              {revision && deal.change_reason && (
+                <small className="reason-note">{deal.change_reason}</small>
+              )}
             </div>
             {!alert.seen && (
               <span className="unread-dot" role="img" aria-label="Ungelesen" />
@@ -1153,6 +1161,7 @@ function MeetingMap({ place }: { place: string }) {
 
 function Trade({ d }: { d: Deal }) {
   const { me, data, item, person, run, go } = useApp(),
+    [editingRevision, editRevision] = useState(false),
     [chosen, choose] = useState<string[]>([]),
     [body, type] = useState(""),
     [planning, plan] = useState(false),
@@ -1173,6 +1182,7 @@ function Trade({ d }: { d: Deal }) {
     s = normal ? "Rückfrage" : d.state,
     pending = ["Offen", "Änderung"].includes(s),
     pick = !a && pending && !d.gift,
+    revision = pick && s === "Änderung",
     match = ["Match bestätigt", "Übergabe ausstehend"].includes(s),
     chat =
       match || s === "Rückfrage" || s === "Abgeschlossen" || s === "Storniert",
@@ -1321,44 +1331,62 @@ function Trade({ d }: { d: Deal }) {
           <h1>
             {!d.item
               ? person(other)?.name
-              : pick
-                ? "Anfrage von " + person(other)?.name
-                : s === "Vorschlag"
-                  ? "Tauschvorschlag"
-                  : s}
+              : revision
+                ? "Änderungswunsch von " + person(other)?.name
+                : pick
+                  ? "Anfrage von " + person(other)?.name
+                  : s === "Vorschlag"
+                    ? "Tauschvorschlag"
+                    : s}
           </h1>
         </>
       )}
       {chat ? null : pick ? (
         <>
-          {s === "Änderung" && (
-            <aside>
-              <b>Änderungswunsch von {person(other)?.name}</b>
+          {revision && (
+            <div className="revision-message" role="status">
+              <b>{d.title}</b>
               <p className="reason-note">
                 {d.change_reason ||
                   "Bitte stelle einen neuen Vorschlag zusammen."}
               </p>
-            </aside>
+            </div>
           )}
-          <b>Du gibst 1 Artikel</b>
-          {d.item && row(d.item)}
-          <h3>Du bekommst {chosen.length} Artikel</h3>
-          <div className="choices">{available.map((i) => row(i.id, true))}</div>
-          <button
-            type="button"
-            className="primary"
-            disabled={!chosen.length}
-            onClick={() =>
-              send("offer", {
-                bundle: chosen,
-                versions: Object.fromEntries(
-                  available.map((x) => [x.id, x.rev]),
-                ),
-              })
-            }
-          >
-            Verbindlichen Vorschlag senden
-          </button>
+          {revision && !editingRevision ? (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => editRevision(true)}
+            >
+              Vorschlag anpassen
+            </button>
+          ) : (
+            <>
+              <b>Du gibst 1 Artikel</b>
+              {d.item && row(d.item)}
+              <h3>Du bekommst {chosen.length} Artikel</h3>
+              <div className="choices">
+                {available.map((i) => row(i.id, true))}
+              </div>
+              <button
+                type="button"
+                className="primary"
+                disabled={!chosen.length}
+                onClick={() =>
+                  send("offer", {
+                    bundle: chosen,
+                    versions: Object.fromEntries(
+                      available.map((x) => [x.id, x.rev]),
+                    ),
+                  })
+                }
+              >
+                {revision
+                  ? "Neuen Vorschlag senden"
+                  : "Verbindlichen Vorschlag senden"}
+              </button>
+            </>
+          )}
         </>
       ) : s === "Vorschlag" ? (
         <>
@@ -3126,7 +3154,10 @@ function App() {
     ) : page === "chats" ? (
       <Chats unread={unreadChats} remove={removeChat} hiddenIds={omitted} />
     ) : page === "deal" && d ? (
-      <Trade key={d.id + search} d={d} />
+      <Trade
+        key={d.id + search + (d.state === "Änderung" ? ":" + d.v : "")}
+        d={d}
+      />
     ) : page === "saved" ? (
       <>
         <h1>Merkliste</h1>
