@@ -175,9 +175,9 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await expect(l.locator("nav")).toBeVisible();
   await snap(l, "11-chat-desktop");
   await l.setViewportSize({ width: 390, height: 844 });
-  await click(l, "Übergabe erfolgt");
+  await click(l, "Bestätige die Übergabe");
   await expect(e.locator("h1")).toHaveText("Übergabe ausstehend");
-  await click(e, "Übergabe erfolgt");
+  await click(e, "Bestätige die Übergabe");
   await click(l, "Bewerten");
   await expect(l.getByText("Bewerten")).toHaveCount(0);
   const m = await login(browser, "mia"),
@@ -207,9 +207,9 @@ test("Tausch und Schenkung", async ({ browser }) => {
   await s.getByLabel("Senden", { exact: true }).click();
   await expect(m.locator(".log")).toContainText("Ja, gerne!");
   await expect(m.locator(".log")).toContainText("Noch da?");
-  await click(m, "Übergabe erfolgt");
+  await click(m, "Bestätige die Übergabe");
   await expect(s.locator("h1")).toHaveText("Übergabe ausstehend");
-  await click(s, "Übergabe erfolgt");
+  await click(s, "Bestätige die Übergabe");
   await expect(m.locator("h1")).toHaveText("Abgeschlossen");
   const chat = "Babykleider-Paket Grösse 56–68";
   await m.goto(base + "/#/chats");

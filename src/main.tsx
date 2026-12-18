@@ -1553,7 +1553,7 @@ function Trade({ d }: { d: Deal }) {
               confirm("Artikel wirklich übergeben?") && send("done")
             }
           >
-            Übergabe erfolgt
+            Bestätige die Übergabe
           </button>
         ))}
       {s === "Match bestätigt" && !question && (
@@ -2663,7 +2663,7 @@ const swapSteps = [
   ],
   [
     "Übergabe vereinbaren",
-    "Öffne den Chat über die Sprechblase. Vereinbart Ort und Zeit. Sobald ihr die Artikel ausgetauscht habt, tippt ihr beide auf «Übergabe erfolgt». Danach könnt ihr euch bewerten.",
+    "Öffne den Chat über die Sprechblase. Vereinbart Ort und Zeit. Sobald ihr die Artikel ausgetauscht habt, tippt ihr beide auf «Bestätige die Übergabe». Danach könnt ihr euch bewerten.",
   ],
 ];
 const giftSteps = [
@@ -2681,7 +2681,7 @@ const giftSteps = [
   ],
   [
     "Übergabe vereinbaren",
-    "Öffnet den Chat über die Sprechblase und macht einen Treffpunkt aus. Sobald das Geschenk übergeben ist, bestätigt ihr beide mit «Übergabe erfolgt».",
+    "Öffnet den Chat über die Sprechblase und macht einen Treffpunkt aus. Sobald das Geschenk übergeben ist, tippt ihr beide auf «Bestätige die Übergabe».",
   ],
 ];
 function Guide() {
