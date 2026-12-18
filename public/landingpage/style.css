@@ -120,7 +120,15 @@ nav {
 .cta:hover {
   background: #414146;
 }
+.headerlink::after {
+  content: "";
+  width: 0.76em;
+  height: 0.76em;
+  background: currentColor;
+  clip-path: polygon(0 88%, 72% 16%, 18% 16%, 18% 0, 100% 0, 100% 82%, 84% 82%, 84% 28%, 12% 100%);
+}
 .headerlink {
+  gap: 0.4em;
   margin-left: auto;
   font-size: 16px;
   min-height: 48px;
