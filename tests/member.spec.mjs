@@ -325,3 +325,54 @@ test("Ein Chat pro Person und eigene Termine pro Tausch", async ({ page }) => {
   await expect(page.locator(".swap-strip")).toContainText("Buch");
   await expect(page.locator(".handover")).toHaveCount(0);
 });
+
+test("Aktive Inserate stimmen mit dem Zähler überein, Abschlüsse bleiben in der Bilanz", async ({
+  page,
+}) => {
+  const states = [
+    "Verfügbar",
+    "Getauscht",
+    "Verschenkt",
+    "Pausiert",
+    "Reserviert",
+    "Abgelaufen",
+    "Gelöscht",
+  ];
+  const items = states.map((state, i) => ({
+    ...item,
+    owner: "viewer",
+    id: String(i),
+    title: "Artikel " + state,
+    state,
+  }));
+  const deals = [false, true].map((gift, i) => ({
+    id: "d" + i,
+    state: "Abgeschlossen",
+    a: "lea",
+    b: "viewer",
+    bundle: gift ? [] : ["b"],
+    gift,
+  }));
+  await fixture(page, { items, deals });
+  await page.goto(base + "#/profile");
+  const active = page
+    .locator(".metrics a")
+    .filter({ hasText: "Aktive Inserate" });
+  await expect(active.locator("strong")).toHaveText("1");
+  await active.click();
+  await expect(page.locator("#my-items + .grid article")).toHaveCount(1);
+  await expect(page.locator("article:visible")).toHaveText([
+    /Artikel Verfügbar/,
+  ]);
+  await expect(page.locator(".dash-body")).not.toContainText(
+    /Artikel (Getauscht|Verschenkt|Abgelaufen|Gelöscht)/,
+  );
+  await expect(page.locator(".summary-card p")).toHaveText(
+    "1 getauscht · 1 verschenkt",
+  );
+  await expect(page.locator(".balance")).toHaveText("2 Artikel getauscht");
+  await page.getByText("Pausierte Inserate (1)").click();
+  await expect(page.getByText("Artikel Pausiert")).toBeVisible();
+  await page.getByText("Reservierte Inserate (1)").click();
+  await expect(page.getByText("Artikel Reserviert")).toBeVisible();
+});

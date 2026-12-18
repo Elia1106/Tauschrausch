@@ -2032,7 +2032,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
       </p>
     );
   const owned = data.items.filter(
-    (i) => i.owner === id && (mine || i.state === "Verfügbar"),
+    (i) => i.owner === id && i.state === "Verfügbar",
   );
   if (!mine)
     return (
@@ -2068,6 +2068,12 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
         <Grid list={owned} />
       </MemberProfile>
     );
+  const paused = data.items.filter(
+    (i) => i.owner === id && i.state === "Pausiert",
+  );
+  const reserved = data.items.filter(
+    (i) => i.owner === id && i.state === "Reserviert",
+  );
   const swaps = done.filter((x) => !x.gift),
     gifts = done.filter((x) => x.gift && x.b === me).length,
     exchanged = swaps.reduce((n, d) => n + 1 + d.bundle.length, 0),
@@ -2083,9 +2089,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
       .sort((a, b) =>
         (a.meet?.time || "z").localeCompare(b.meet?.time || "z"),
       )[0],
-    cover = next
-      ? data.items.find((i) => i.id === next.item)
-      : owned.find((i) => i.state === "Verfügbar");
+    cover = next ? data.items.find((i) => i.id === next.item) : owned[0];
   return (
     <div className="workspace">
       <div className="dash-rail">
@@ -2290,7 +2294,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             <div>
               <h2>Meine Bilanz</h2>
               <p>
-                {swaps.length} Tauschvorgänge · {gifts} verschenkt
+                {swaps.length} getauscht · {gifts} verschenkt
               </p>
             </div>
             <div className="activity-blocks" aria-hidden="true">
@@ -2308,11 +2312,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
         </div>
         <div className="metrics">
           {[
-            [
-              "Aktive Inserate",
-              "storefront",
-              owned.filter((x) => x.state === "Verfügbar").length,
-            ],
+            ["Aktive Inserate", "storefront", owned.length],
             ["Anfragen", "bell", pending.length],
             [
               "Auf der Merkliste",
@@ -2407,14 +2407,26 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
               ))}
           </div>
         )}
-        <h2 id="my-items">Meine Inserate</h2>
+        <h2 id="my-items">Meine aktiven Inserate</h2>
         {owned.length ? (
           <Grid list={owned} />
         ) : (
           <div className="dash-card">
-            Du hast noch keine Inserate.{" "}
-            <Link to="/edit">Ersten Artikel einstellen</Link>
+            Du hast aktuell keine aktiven Inserate.{" "}
+            <Link to="/edit">Artikel einstellen</Link>
           </div>
+        )}
+        {paused.length > 0 && (
+          <details className="dash-card">
+            <summary>Pausierte Inserate ({paused.length})</summary>
+            <Grid list={paused} />
+          </details>
+        )}
+        {reserved.length > 0 && (
+          <details className="dash-card">
+            <summary>Reservierte Inserate ({reserved.length})</summary>
+            <Grid list={reserved} />
+          </details>
         )}
         {data.reviews.some((x) => x.target === id) && (
           <div className="dash-card">
