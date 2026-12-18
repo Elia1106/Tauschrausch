@@ -79,10 +79,10 @@ function expandViewer() {
   });
 }
 
-function openViewer(link, source, fullscreen = false) {
+function openViewer(source, fullscreen = false) {
   for (const video of videos) video.pause();
   originVideo = source;
-  player.src = link.href;
+  player.src = source.currentSrc || source.querySelector("source").src;
   player.setAttribute("aria-label", source.getAttribute("aria-label"));
   player.currentTime = source.ended ? 0 : source.currentTime;
   player.muted = source.muted;
@@ -111,18 +111,19 @@ function closeViewer() {
 }
 
 if (viewer.showModal) {
-  for (const link of document.querySelectorAll(".movies a.textlink, #insta")) {
-    const source = link.closest("article").querySelector("video");
-    link.setAttribute("aria-haspopup", "dialog");
-    link.addEventListener("click", (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      openViewer(link, source);
-    });
+  const instagramLink = document.querySelector("#insta");
+  instagramLink.setAttribute("aria-haspopup", "dialog");
+  instagramLink.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openViewer(document.querySelector("#instagram-video"));
+  });
+
+  for (const source of videos) {
     const frame = document.createElement("div");
     frame.className = "video-frame";
     const expand = expandButton.cloneNode(true);
-    expand.addEventListener("click", () => openViewer(link, source, true));
+    expand.addEventListener("click", () => openViewer(source, true));
     source.setAttribute("controlslist", "nofullscreen");
     source.before(frame);
     frame.append(source, expand);
