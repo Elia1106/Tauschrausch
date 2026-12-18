@@ -305,7 +305,11 @@ test("Ein Chat pro Person und eigene Termine pro Tausch", async ({ page }) => {
     })),
   });
   await page.getByText("Chat öffnen").click();
-  await expect(page.locator(".log p")).toHaveCount(3);
+  const select = page.locator(".deal-switch select");
+  await expect(select.locator("option").first()).toHaveText("Normaler Chat");
+  await expect(page.locator(".log p")).toHaveText([/Abgemacht!/]);
+  await select.selectOption("one");
+  await expect(page.locator(".log p")).toHaveText([/Hallo!/]);
   await expect(page.locator("aside")).toContainText("Fussballplatz");
   await expect(page.locator("aside .map-link")).toHaveAttribute(
     "href",
@@ -314,7 +318,8 @@ test("Ein Chat pro Person und eigene Termine pro Tausch", async ({ page }) => {
   await page
     .locator(".conversation")
     .screenshot({ path: ".local/chat-termin.png" });
-  await page.locator(".deal-switch select").selectOption("two");
+  await select.selectOption("two");
+  await expect(page.locator(".log p")).toHaveText([/Wie wär’s in Alpnach/]);
   await expect(page.locator("aside")).toHaveCount(0);
   await page.getByText("Treffpunkt vorschlagen").click();
   await page.locator("[name=place]").fill("Bahnhof Luzern");
@@ -329,7 +334,7 @@ test("Ein Chat pro Person und eigene Termine pro Tausch", async ({ page }) => {
   await expect(page.locator(".chat-row")).toHaveCount(1);
   await page.goto(base + "#/item/c");
   await page.getByText("Nachricht senden", { exact: true }).click();
-  await expect(page.locator(".log p")).toHaveCount(3);
+  await expect(page.locator(".log p")).toHaveText([/Abgemacht!/]);
   await expect(page.locator(".swap-strip")).toContainText("Buch");
   await expect(page.locator(".handover")).toHaveCount(0);
 });
@@ -383,4 +388,50 @@ test("Aktive Inserate stimmen mit dem Zähler überein, Abschlüsse bleiben in d
   await expect(page.getByText("Artikel Pausiert")).toBeVisible();
   await page.getByText("Reservierte Inserate (1)").click();
   await expect(page.getByText("Artikel Reserviert")).toBeVisible();
+});
+
+test("Alten Tausch ansehen und ohne neuen Chat zum Profil wechseln", async ({
+  page,
+}) => {
+  const writes = [];
+  page.on("request", (req) => {
+    if (req.url().endsWith("/api") && req.postDataJSON()?.op !== "read")
+      writes.push(req.postDataJSON()?.op);
+  });
+  await fixture(page, {
+    items: [item],
+    deals: [
+      {
+        id: "old",
+        a: "viewer",
+        b: "lea",
+        item: "a",
+        state: "Abgeschlossen",
+        title: "Rucksack",
+        changed: "2026-12-18T09:00:00Z",
+        bundle: [],
+      },
+    ],
+    messages: [
+      {
+        id: 1,
+        deal: "old",
+        stamp: "2026-12-18T09:00:00Z",
+        body: "Bis morgen!",
+        author: "lea",
+      },
+    ],
+  });
+  await page.getByText("Chat öffnen").click();
+  const select = page.locator(".deal-switch select");
+  await expect(select).toHaveValue("");
+  await expect(page.locator(".log p")).toHaveCount(0);
+  await select.selectOption("old");
+  await expect(page.locator(".log p")).toHaveText([/Bis morgen!/]);
+  await expect(page.locator(".compose")).toHaveCount(0);
+  await select.selectOption("");
+  await expect(page.locator(".compose")).toBeVisible();
+  await expect(page.locator(".log p")).toHaveCount(0);
+  await expect(page.locator("form select[name=stars]")).toHaveCount(0);
+  expect(writes).toEqual([]);
 });

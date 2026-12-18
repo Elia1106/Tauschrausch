@@ -288,7 +288,7 @@ test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
   await click(s, "Nachricht senden");
   await s.locator("textarea").fill("Wie gross?");
   await click(s, "Senden");
-  await expect(s.locator("h1")).toHaveText("Rückfrage");
+  await expect(s.locator("h1")).toHaveText("Normaler Chat");
   await expect(l.locator(".nav-chats sup")).toHaveText("1");
   await l.getByRole("navigation").getByRole("link", { name: "Chats" }).click();
   await expect(l.locator("h1")).toHaveText("Chats");

@@ -821,6 +821,17 @@ function conversations(deals: Data["deals"]) {
   return ids;
 }
 
+function normalLink(deals: Deal[], anchor: Deal) {
+  const direct = deals.find(
+    (t) =>
+      !t.item &&
+      t.state === "Rückfrage" &&
+      ((t.a === anchor.a && t.b === anchor.b) ||
+        (t.b === anchor.a && t.a === anchor.b)),
+  );
+  return direct ? "/deal/" + direct.id : "/deal/" + anchor.id + "?normal";
+}
+
 function chatWith(data: Data, member: string) {
   const ids = conversations(data.deals);
   return data.deals.find(
@@ -845,9 +856,13 @@ function Chats({
     setDrag({ id: "", distance: 0 });
   }
   const latest = new Map<string, Deal>();
+  const incoming = new Map<string, Deal>();
+  const { unreadChats } = splitNotifications(data);
   const representatives = conversations(data.deals);
   for (const deal of data.deals) {
     const key = representatives.get(deal.id);
+    if (key && !incoming.has(key) && unreadChats.has("/deal/" + deal.id))
+      incoming.set(key, deal);
     if (key && !latest.has(key)) latest.set(key, deal);
   }
   const chats = data.deals
@@ -883,7 +898,8 @@ function Chats({
         const other = me === d.a ? d.b : d.a;
         const link = "/deal/" + d.id;
         const count = unread.get(link);
-        const recent = latest.get(d.id) ?? d;
+        const recent =
+          (count ? incoming.get(d.id) : undefined) ?? latest.get(d.id) ?? d;
         function confirmRemoval() {
           if (
             window.confirm(
@@ -927,7 +943,7 @@ function Chats({
           >
             <Link
               className="person"
-              to={link}
+              to={"/deal/" + recent.id}
               style={
                 drag.id === d.id
                   ? { transform: "translateX(-" + drag.distance + "px)" }
@@ -1141,16 +1157,26 @@ function Trade({ d }: { d: Deal }) {
     [body, type] = useState(""),
     [planning, plan] = useState(false),
     [place, setPlace] = useState("");
-  const requested = new URLSearchParams(useLocation().search).get("item");
+  const groups = conversations(data.deals);
+  const params = new URLSearchParams(useLocation().search);
+  const requested = params.get("item");
   const a = me === d.a,
     other = a ? d.b : d.a,
-    s = d.state,
+    context = requested ? item(requested) : undefined,
+    question =
+      context && context.owner === other && context.state === "Verfügbar"
+        ? context
+        : null,
+    normal =
+      d.state === "Rückfrage" ||
+      ((params.has("normal") || !!question) && groups.has(d.id)),
+    s = normal ? "Rückfrage" : d.state,
     pending = ["Offen", "Änderung"].includes(s),
     pick = !a && pending && !d.gift,
     match = ["Match bestätigt", "Übergabe ausstehend"].includes(s),
     chat =
       match || s === "Rückfrage" || s === "Abgeschlossen" || s === "Storniert",
-    m = d.meet;
+    m = normal ? null : d.meet;
   const available = data.items
     .filter((x) => x.owner === d.a && !x.gift && x.state === "Verfügbar")
     .sort(
@@ -1191,22 +1217,27 @@ function Trade({ d }: { d: Deal }) {
       </div>
     );
   }
-  const groups = conversations(data.deals);
   const primary = groups.get(d.id);
   const related = data.deals.filter(
     (t) => primary && groups.get(t.id) === primary,
   );
   const topics = related.filter((t) => t.item && t.state !== "Rückfrage");
-  const context = requested ? item(requested) : undefined;
-  const question =
-    context && context.owner === other && context.state === "Verfügbar"
-      ? context
-      : null;
-  const listing = question || (d.item ? item(d.item) : null);
-  const subjects = new Map(related.map((t) => [t.id, t]));
-  const msgs = data.messages.filter((x) => subjects.has(x.deal)),
+  const listing = question || (!normal && d.item ? item(d.item) : null);
+  const subjects = new Map(
+    related.filter((t) => t.state === "Rückfrage").map((t) => [t.id, t]),
+  );
+  const msgs = data.messages.filter((x) =>
+      normal
+        ? subjects.has(x.deal)
+        : x.deal === d.id ||
+          (!!d.item && subjects.get(x.deal)?.item === d.item),
+    ),
     log = useRef<HTMLDivElement>(null);
   const last = msgs.at(-1)?.id;
+  const unseen = splitNotifications(data).unreadChats;
+  const normalUnread = [...subjects.keys()].some((id) =>
+    unseen.has("/deal/" + id),
+  );
   useEffect(() => {
     if (last && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [last]);
@@ -1222,28 +1253,32 @@ function Trade({ d }: { d: Deal }) {
             </Link>
             <div>
               <Link to={"/user/" + other}>{person(other)?.name}</Link>
-              <h1>{question ? "Rückfrage" : !d.item ? "Direktchat" : s}</h1>
+              <h1>{normal ? "Normaler Chat" : s}</h1>
             </div>
           </div>
-          {(topics.length > 1 ||
-            (topics.length > 0 && (!topics.includes(d) || question))) && (
-            <label className="deal-switch">
-              Tausch oder Geschenk
-              <select
-                value={question || !topics.includes(d) ? "" : d.id}
-                onChange={(e) => go("/deal/" + e.target.value)}
-              >
-                <option disabled value="">
-                  Vereinbarung auswählen
+          <label className="deal-switch">
+            Chatverlauf
+            <select
+              value={normal ? "" : d.id}
+              onChange={(e) =>
+                go(
+                  e.target.value
+                    ? "/deal/" + e.target.value
+                    : normalLink(related, d),
+                )
+              }
+            >
+              <option value="">
+                Normaler Chat{normalUnread ? " · ungelesen" : ""}
+              </option>
+              {topics.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {unseen.has("/deal/" + t.id) ? "Neu · " : ""}
+                  {t.title} · {t.state} · {date(t.changed)}
                 </option>
-                {topics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title} · {t.state} · {date(t.changed)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+              ))}
+            </select>
+          </label>
           {listing && (
             <div className="swap-strip">
               <div>
@@ -1502,7 +1537,12 @@ function Trade({ d }: { d: Deal }) {
           )}
         </>
       )}
-      {chat && (
+      {chat && !normal && !match && (
+        <button type="button" onClick={() => go(normalLink(related, d))}>
+          Im normalen Chat schreiben
+        </button>
+      )}
+      {(normal || match) && (
         <form
           className="compose"
           onSubmit={(e) => {
@@ -1523,7 +1563,10 @@ function Trade({ d }: { d: Deal }) {
                   { id: question.id, rev: question.rev, body },
                   done,
                 );
-            } else if (!match && s !== "Rückfrage") {
+            } else if (
+              normal &&
+              (d.state !== "Rückfrage" || params.has("normal"))
+            ) {
               run("direct", { id: other, body }, () => type(""));
             } else send("send", { body });
           }}
@@ -1584,7 +1627,9 @@ function Trade({ d }: { d: Deal }) {
             <button type="submit">Bewerten</button>
           </form>
         )}
-      <Report subject={d.id} />
+      <Report
+        subject={normal ? related.find((t) => !t.item)?.id || other : d.id}
+      />
     </section>
   );
 }
@@ -1974,7 +2019,7 @@ function DirectMessage({
         className="action direct-button"
         onClick={() => {
           if (!me) return login();
-          if (existing) return go("/deal/" + existing.id);
+          if (existing) return go(normalLink(data.deals, existing));
           setWriting(true);
         }}
       >
@@ -2830,7 +2875,7 @@ function App() {
     }
   }
   const go = useNavigate(),
-    { pathname: path } = useLocation(),
+    { pathname: path, search } = useLocation(),
     [, route, id, back] = path.split("/"),
     page = route === "box" ? "chats" : route === "alerts" ? "postfach" : route,
     [expanded, expand] = useState(Number(sessionStorage.limit) > 48),
@@ -2922,18 +2967,22 @@ function App() {
     navigate = useEffectEvent((path: string) => go(path)),
     read = useEffectEvent(() => {
       if (page === "deal") {
+        const params = new URLSearchParams(search);
+        const normal =
+          params.has("normal") ||
+          params.has("item") ||
+          data?.deals.some((t) => t.id === id && t.state === "Rückfrage");
         const links = new Set(
           unread
-            .filter(
-              (x) =>
-                x.link.startsWith("/deal/") &&
-                (x.link === path ||
-                  (groupId(x.link.slice(6)) === groupId(id) &&
-                    (x.body.startsWith("Neue Nachricht · ") ||
-                      data?.deals.some(
-                        (d) =>
-                          d.id === x.link.slice(6) && d.state === "Rückfrage",
-                      )))),
+            .filter((x) =>
+              normal
+                ? data?.deals.some(
+                    (t) =>
+                      t.state === "Rückfrage" &&
+                      groupId(t.id) === groupId(id) &&
+                      x.link === "/deal/" + t.id,
+                  )
+                : x.link === path,
             )
             .map((x) => x.link),
         );
@@ -3013,7 +3062,7 @@ function App() {
   const unread = data?.alerts.filter((a) => !a.seen) || [];
   useEffect(() => {
     if (path && unread.length) read();
-  }, [path, unread.length]);
+  }, [path, search, unread.length]);
   useEffect(() => {
     window.scrollTo(0, path !== "/" ? 0 : Number(sessionStorage.scroll || 0));
     if (!page) {
@@ -3077,7 +3126,7 @@ function App() {
     ) : page === "chats" ? (
       <Chats unread={unreadChats} remove={removeChat} hiddenIds={omitted} />
     ) : page === "deal" && d ? (
-      <Trade key={d.id} d={d} />
+      <Trade key={d.id + search} d={d} />
     ) : page === "saved" ? (
       <>
         <h1>Merkliste</h1>
