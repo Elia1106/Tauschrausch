@@ -69,3 +69,29 @@ test("Gastansicht, Seiten, Postfach und Kontowechsel", async (t) => {
       new Set(page.items.map((i) => i.owner)),
     );
 });
+
+test("Direktchat ohne Inserat, privat und beidseitig blockierbar", async (t) => {
+  const {
+    db,
+    act,
+    users: [e, l, s, m],
+  } = await setup();
+  t.after(() => db.close());
+  const direct = (who, id, body = "Hallo") => act(who, "direct", { id, body });
+  await assert.rejects(direct(null, m));
+  await assert.rejects(direct(e, e));
+  const { result } = await direct(e, m);
+  assert.ok(result);
+  assert.equal((await direct(m, e, "Hoi")).result, result);
+  const read = (who) => act(who, "read", { _thread: result });
+  assert.deepEqual(
+    (await read(e)).messages.map((x) => x.body),
+    ["Hallo", "Hoi"],
+  );
+  assert.equal((await read(m)).deals.filter((x) => x.item === null).length, 1);
+  assert.equal((await read(s)).messages, null);
+  await act(m, "pref", { kind: "block", key: e, val: true });
+  await assert.rejects(direct(e, m));
+  await assert.rejects(act(e, "send", { id: result, body: "Hallo" }));
+  await assert.rejects(direct(m, e));
+});

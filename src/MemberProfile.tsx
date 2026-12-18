@@ -48,6 +48,7 @@ type Props = {
   count: number;
   reviews: Review[];
   share: () => void;
+  message: ReactNode;
   actions: ReactNode;
   children: ReactNode;
 };
@@ -58,6 +59,7 @@ export function MemberProfile({
   count,
   reviews,
   share,
+  message,
   actions,
   children,
 }: Props) {
@@ -103,9 +105,10 @@ export function MemberProfile({
           </div>
         </dl>
         <button type="button" className="action" onClick={share}>
-          <i className="ph ph-share-network" aria-hidden="true" />
+          <i className="ph ph-share-fat" aria-hidden="true" />
           Profil teilen
         </button>
+        {message}
         <div className="member-actions">{actions}</div>
         {(person.bio || person.interests) && (
           <div className="member-about">

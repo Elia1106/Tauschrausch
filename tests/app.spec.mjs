@@ -339,3 +339,36 @@ test("Eigenes Inserat und private Rückfrage", async ({ browser }) => {
   await s.reload();
   await expect(s.locator(".log")).toContainText("Zehn cm");
 });
+test("Direktchat vom Profil bleibt beim erneuten Öffnen erhalten", async ({
+  browser,
+}) => {
+  const l = await login(browser, "lukas"),
+    e = await login(browser, "elena");
+  const reader = await e.request.post(base + "/api", {
+    headers: { origin: base },
+    data: { op: "read", p: {} },
+  });
+  const { me } = await reader.json();
+  const profile = base + "/#/user/" + me;
+  await l.goto(profile);
+  await click(l, "Nachricht schreiben");
+  await l.locator(".direct-form textarea").fill("Hoi Elena!");
+  await l.screenshot({ path: ".local/direct-form.png" });
+  await click(l, "Senden");
+  await expect(l.locator(".log")).toContainText("Hoi Elena!");
+  const url = l.url();
+  await e.goto(base + "/#/chats");
+  await e
+    .locator(".chat-row")
+    .filter({ hasText: "Direktchat" })
+    .locator("a")
+    .click();
+  await expect(e.locator(".log")).toContainText("Hoi Elena!");
+  await e.getByLabel("Nachricht", { exact: true }).fill("Hoi Lukas!");
+  await e.getByLabel("Senden", { exact: true }).click();
+  await expect(l.locator(".log")).toContainText("Hoi Lukas!");
+  await l.goto(profile);
+  await click(l, "Chat öffnen");
+  await expect(l).toHaveURL(url);
+  await expect(l.locator(".log p")).toHaveCount(2);
+});

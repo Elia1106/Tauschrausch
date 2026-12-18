@@ -68,7 +68,12 @@ test("Fremdes Profil ohne Angebote und getrennte Navigation", async ({
   ]);
   await expect(page.locator(".member-quote")).toContainText(review.body);
   await expect(page.getByText("Profil bearbeiten")).toHaveCount(0);
-  for (const name of ["Profil teilen", "Melden", "Blockieren"])
+  for (const name of [
+    "Profil teilen",
+    "Nachricht schreiben",
+    "Melden",
+    "Blockieren",
+  ])
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   await check(page, "profil-desktop");
   await page.setViewportSize({ width: 390, height: 844 });

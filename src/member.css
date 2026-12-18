@@ -380,3 +380,34 @@ main.wrap:has(.member-layout) {
     grid-template-columns: 1fr;
   }
 }
+
+.member-identity .direct-button {
+  margin-top: 10px;
+  color: #111;
+  background: white;
+  border: 1px solid #111;
+}
+.member-identity .direct-button:hover {
+  background: #f3f3f3;
+}
+.direct-form {
+  width: 100%;
+  max-width: 360px;
+  margin: 16px auto 0;
+  text-align: left;
+}
+.direct-form textarea {
+  width: 100%;
+  resize: vertical;
+  margin-top: 6px;
+}
+.direct-form > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.direct-form > div button {
+  width: auto;
+  padding-inline: 14px;
+}

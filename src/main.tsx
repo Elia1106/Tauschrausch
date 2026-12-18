@@ -622,7 +622,7 @@ function Detail({ i }: { i: Item }) {
           <small>{i.state}</small>
           <span className="space" />
           <button type="button" aria-label="Teilen" onClick={share}>
-            {icon("share-network")}
+            {icon("share-fat")}
           </button>
           <Heart id={i.id} />
         </div>
@@ -1063,19 +1063,22 @@ function Trade({ d }: { d: Deal }) {
     <section className="trade">
       <small>
         <Link to={"/user/" + other}>{person(other)?.name}</Link> ·{" "}
-        {d.gift ? "Gratis" : "Tausch"} · {date(d.changed)}
+        {d.item ? (d.gift ? "Gratis" : "Tausch") : "Direktchat"} ·{" "}
+        {date(d.changed)}
       </small>
       <h1>
-        {pick
-          ? "Anfrage von " + person(other)?.name
-          : s === "Vorschlag"
-            ? "Tauschvorschlag"
-            : s}
+        {!d.item
+          ? person(other)?.name
+          : pick
+            ? "Anfrage von " + person(other)?.name
+            : s === "Vorschlag"
+              ? "Tauschvorschlag"
+              : s}
       </h1>
       {pick ? (
         <>
           <b>Du gibst 1 Artikel</b>
-          {row(d.item)}
+          {d.item && row(d.item)}
           <h3>Du bekommst {chosen.length} Artikel</h3>
           <div className="choices">{available.map((i) => row(i.id, true))}</div>
           <button
@@ -1097,7 +1100,7 @@ function Trade({ d }: { d: Deal }) {
       ) : s === "Vorschlag" ? (
         <>
           <h3>{a ? "Du bekommst" : "Du gibst"}</h3>
-          {row(d.item)}
+          {d.item && row(d.item)}
           <h3>
             {a ? "Du gibst" : "Du bekommst"} · {d.bundle.length} Artikel
           </h3>
@@ -1121,7 +1124,7 @@ function Trade({ d }: { d: Deal }) {
         </>
       ) : (
         <>
-          <b>{d.title}</b>
+          {d.item && <b>{d.title}</b>}
           {d.bundle.length > 0 && (
             <details>
               <summary>Gegen {d.bundle.length} Artikel</summary>
@@ -1580,6 +1583,70 @@ function Editor({ id, back }: { id: string; back: string }) {
     </section>
   );
 }
+function DirectMessage({
+  id,
+  name,
+  blocked,
+}: {
+  id: string;
+  name: string;
+  blocked: boolean;
+}) {
+  const { data, me, go, run, login } = useApp();
+  const [writing, setWriting] = useState(false);
+  const existing = data.deals.find(
+    (d) =>
+      d.item === null && d.state === "Rückfrage" && (d.a === id || d.b === id),
+  );
+  if (blocked) return <p>Für Nachrichten zuerst die Blockierung aufheben.</p>;
+  if (!writing)
+    return (
+      <button
+        type="button"
+        className="action direct-button"
+        onClick={() => {
+          if (!me) return login();
+          if (existing) return go("/deal/" + existing.id);
+          setWriting(true);
+        }}
+      >
+        {icon("chat-circle")}
+        {existing ? "Chat öffnen" : "Nachricht schreiben"}
+      </button>
+    );
+  return (
+    <form
+      className="direct-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const body = String(
+          new FormData(e.currentTarget).get("message") ?? "",
+        ).trim();
+        if (body) run("direct", { id, body }, (d) => go("/deal/" + d.result));
+      }}
+    >
+      <label>
+        Nachricht an {name}
+        <textarea
+          name="message"
+          placeholder="Nachricht schreiben"
+          required
+          maxLength={1200}
+          rows={3}
+        />
+      </label>
+      <div>
+        <button type="button" onClick={() => setWriting(false)}>
+          Abbrechen
+        </button>
+        <button className="action" type="submit">
+          Senden
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
   const { me, person, data, run, go, fail, pref, login } = useApp(),
     p = person(id),
@@ -1608,6 +1675,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
         count={owned.length}
         reviews={data.reviews.filter((x) => x.target === id)}
         share={() => shareProfile(id)}
+        message={<DirectMessage id={id} name={p.name} blocked={!!block} />}
         actions={
           <>
             <Report subject={id} />
@@ -1679,7 +1747,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
           aria-label="Teilen"
           onClick={() => shareProfile(id)}
         >
-          {icon("share-network")}
+          {icon("share-fat")}
         </button>
       </div>
       <div className="dash-body">
@@ -1707,7 +1775,7 @@ function Profile({ id, apply }: { id: string; apply: (x: Filter) => void }) {
             onClick={() => shareProfile(id)}
             aria-label="Profil teilen"
           >
-            {icon("share-network")}
+            {icon("share-fat")}
           </button>
           <button
             type="button"

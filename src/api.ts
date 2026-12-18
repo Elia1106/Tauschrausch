@@ -31,7 +31,7 @@ export type Person = {
 export type Deal = {
   last_message?: number | null;
   id: string;
-  item: string;
+  item: string | null;
   title: string;
   a: string;
   b: string;
