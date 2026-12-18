@@ -50,7 +50,7 @@
 .action:hover,
 .create:hover,
 .primary:hover {
-  background: #333333;
+  background: var(--ink);
   color: white;
 }
 .action i.ph {
@@ -133,7 +133,7 @@ sup {
   background: #fff;
   border-color: #dcdcdc;
   color: var(--ink);
-  box-shadow: 0 1px 4px #0000000a;
+  box-shadow: 0 1px 4px #29292d0a;
 }
 .dash-feature > .photo {
   height: 100%;
@@ -168,7 +168,7 @@ sup {
 .discovery .search:focus-within {
   background: white;
   border-color: var(--ink);
-  box-shadow: 0 0 0 4px #0000000f;
+  box-shadow: 0 0 0 4px #29292d0f;
 }
 .discovery .search input {
   outline: none;
@@ -192,7 +192,7 @@ article strong {
   font-weight: 650;
 }
 .tag:not(.gift) {
-  background: #000000e8;
+  background: #29292de8;
 }
 .gift {
   background: #fff;
@@ -315,7 +315,7 @@ body:has(.dashboard-page) {
   min-height: 260px;
 }
 .dash-feature {
-  background: radial-gradient(ellipse at right bottom, #4d4d4d, #0a0a0a 77%);
+  background: radial-gradient(ellipse at right bottom, #4d4d4d, var(--ink) 77%);
   color: white;
 }
 .dash-feature > .photo {
@@ -364,9 +364,9 @@ fieldset.cats {
   inset: 0;
   background: linear-gradient(
     105deg,
-    #0a0a0aed 0%,
-    #0a0a0ab8 40%,
-    #0a0a0a0c 100%
+    #29292ded 0%,
+    #29292db8 40%,
+    #29292d0c 100%
   );
 }
 .dash-feature > div {
@@ -404,7 +404,7 @@ fieldset.cats {
   background: var(--foam);
 }
 .dash-feature button {
-  background: #0a0a0abb;
+  background: #29292dbb;
 }
 .summary-card {
   display: grid;
@@ -715,7 +715,7 @@ main.wrap:has(.intro) {
   padding: 0;
 }
 .intro + .discovery .filter-toggle.active {
-  background: black;
+  background: var(--ink);
   color: white;
 }
 .intro + .discovery .cats {

@@ -42,7 +42,7 @@ main.wrap:has(.member-layout) {
 .member-photo {
   display: block;
   object-fit: cover;
-  background: #e8e7e2;
+  background: #e8e8ea;
   border-radius: 50%;
   margin-bottom: 17px;
 }
@@ -113,7 +113,7 @@ main.wrap:has(.member-layout) {
   color: #646464;
 }
 .member-actions button:hover {
-  color: #111;
+  color: var(--ink);
 }
 .member-actions i.ph {
   font-size: 17px;
@@ -181,7 +181,7 @@ main.wrap:has(.member-layout) {
   font-family: "Member Symbols", sans-serif;
   background: linear-gradient(
     to right,
-    #111 var(--portion),
+    var(--ink) var(--portion),
     #dcdcdc var(--portion)
   );
   background-clip: text;
@@ -390,9 +390,9 @@ main.wrap:has(.member-layout) {
 
 .member-identity .direct-button {
   margin-top: 10px;
-  color: #111;
+  color: var(--ink);
   background: white;
-  border: 1px solid #111;
+  border: 1px solid var(--ink);
 }
 .member-identity .direct-button:hover {
   background: #f3f3f3;

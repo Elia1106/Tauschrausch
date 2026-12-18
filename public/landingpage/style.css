@@ -13,7 +13,7 @@
   box-sizing: border-box;
 }
 :root {
-  --ink: #0a0a0a;
+  --ink: #29292d;
   --rule: #dedede;
   --accent: white;
 }
@@ -39,7 +39,7 @@ a {
   text-decoration: none;
 }
 :focus-visible {
-  outline: 2px solid black;
+  outline: 2px solid var(--ink);
   outline-offset: 5px;
 }
 h1,
@@ -119,7 +119,7 @@ nav {
   transition: background-color 0.25s;
 }
 .cta:hover {
-  background: #333;
+  background: #414146;
 }
 .headerlink {
   margin-left: auto;
@@ -330,7 +330,7 @@ h2 {
 }
 .steps a[aria-current]:after {
   content: "→";
-  color: black;
+  color: var(--ink);
 }
 .steps a:hover {
   background: #e8e8e8;
@@ -344,9 +344,9 @@ h2 {
 }
 .screen img {
   width: min(295px, 100%);
-  border: 8px solid #0a0a0a;
+  border: 8px solid var(--ink);
   border-radius: 38px;
-  box-shadow: 0 28px 46px #181c1228;
+  box-shadow: 0 28px 46px #29292d28;
   background: white;
 }
 .media p {
@@ -365,7 +365,7 @@ video {
   width: 100%;
   aspect-ratio: 16/9;
   object-fit: contain;
-  background: black;
+  background: var(--ink);
   border-radius: 20px;
   display: block;
 }
@@ -419,7 +419,7 @@ dd {
   margin: 0;
 }
 .end {
-  background: #0a0a0a;
+  background: var(--ink);
   padding: 94px 16px;
   text-align: center;
   color: white;
@@ -446,7 +446,7 @@ footer,
 }
 .end .cta {
   background: white;
-  color: black;
+  color: var(--ink);
 }
 .end .cta:hover {
   background: #ddd;
@@ -680,7 +680,7 @@ footer,
   height: 100%;
   min-height: 0;
   object-fit: contain;
-  filter: drop-shadow(0 5px 9px #0001);
+  filter: drop-shadow(0 5px 9px #29292d11);
 }
 .gallery h3 {
   margin: 20px 0 8px;

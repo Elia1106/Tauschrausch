@@ -320,6 +320,10 @@ test("Ein Chat pro Person und eigene Termine pro Tausch", async ({ page }) => {
     .screenshot({ path: ".local/chat-termin.png" });
   await select.selectOption("two");
   await expect(page.locator(".log p")).toHaveText([/Wie wär’s in Alpnach/]);
+  await expect(page.locator(".log .my")).toHaveCSS(
+    "background-color",
+    "rgb(41, 41, 45)",
+  );
   await expect(page.locator("aside")).toHaveCount(0);
   await page.getByText("Treffpunkt vorschlagen").click();
   await page.locator("[name=place]").fill("Bahnhof Luzern");
@@ -436,7 +440,7 @@ test("Alten Tausch ansehen und ohne neuen Chat zum Profil wechseln", async ({
   expect(writes).toEqual([]);
 });
 
-test("Schwarzer Startbildschirm nur beim Öffnen der Website", async ({
+test("Anthrazitfarbener Startbildschirm nur beim Öffnen der Website", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -454,7 +458,7 @@ test("Schwarzer Startbildschirm nur beim Öffnen der Website", async ({
   await expect(page).toHaveTitle("Swaply · Marktplatz");
   await expect(page.locator(".brand")).toHaveText("Swaply");
   await expect(splash).toHaveText("Swaply");
-  await expect(splash).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(splash).toHaveCSS("background-color", "rgb(41, 41, 45)");
   await expect(splash).toHaveCSS("color", "rgb(255, 255, 255)");
   await page.screenshot({ path: ".local/start-mobile.png" });
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -504,4 +508,40 @@ test("Angebotsbilder mit Pfeilen ohne Scrollbalken", async ({ page }) => {
   await page.goto(base + "#/item/single");
   await expect(gallery.locator("button")).toHaveCount(1);
   await expect(frame.locator(".gallery-arrow")).toHaveCount(0);
+});
+
+test("Anthrazit und Weiss auf der Projektseite und im Marktplatz", async ({
+  page,
+}) => {
+  const ink = "rgb(41, 41, 45)";
+  const white = "rgb(255, 255, 255)";
+  await fixture(page, { items: [item] });
+  await expect(page.locator(".member-identity")).toHaveCSS(
+    "background-color",
+    white,
+  );
+  await expect(page.locator(".member-identity h1")).toHaveCSS("color", ink);
+  await page.goto(base + "#/");
+  await expect(page.locator(".intro h1")).toHaveCSS("color", ink);
+  await expect(page.locator(".intro .action")).toHaveCSS(
+    "background-color",
+    ink,
+  );
+  await expect(page.locator(".intro .action")).toHaveCSS("color", white);
+  await expect(page.locator(".brand em")).toHaveCSS("background-color", ink);
+  await expect(page.locator("body")).toHaveCSS("background-color", white);
+  await page.locator("#splash").waitFor({ state: "hidden" });
+  await page.screenshot({ path: ".local/swaply-anthrazit.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("nav .create i")).toHaveCSS(
+    "background-color",
+    ink,
+  );
+  await page.goto(base + "landingpage/index.html");
+  for (const logo of ["header .logo", "footer .logo"]) {
+    await expect(page.locator(logo)).toHaveCSS("background-color", ink);
+  }
+  await expect(page.locator(".end")).toHaveCSS("background-color", ink);
+  await expect(page.locator(".end .cta")).toHaveCSS("color", ink);
+  await expect(page.locator("body")).toHaveCSS("background-color", white);
 });
