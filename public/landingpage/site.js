@@ -111,14 +111,6 @@ function closeViewer() {
 }
 
 if (viewer.showModal) {
-  const instagramLink = document.querySelector("#insta");
-  instagramLink.setAttribute("aria-haspopup", "dialog");
-  instagramLink.addEventListener("click", (event) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    openViewer(document.querySelector("#instagram-video"));
-  });
-
   for (const source of videos) {
     const frame = document.createElement("div");
     frame.className = "video-frame";

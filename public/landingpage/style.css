@@ -430,17 +430,21 @@ dd {
   justify-content: space-between;
   width: min(86%, 1240px);
   margin: auto;
-  padding: clamp(48px, 4.4vw, 68px) 0;
+  padding: clamp(28px, 2.6vw, 38px) 0;
 }
 .end h2 {
-  font-size: min(5vw, 70px);
+  font-size: min(3.9vw, 54px);
   letter-spacing: -0.045em;
   line-height: 1;
 }
 .end p {
   color: #eee;
-  margin: 16px 0 26px;
-  font-size: 19px;
+  margin: 10px 0 16px;
+  font-size: 17px;
+}
+.end .cta {
+  min-height: 46px;
+  font-size: 16px;
 }
 .end .cta:focus-visible {
   outline-color: white;
@@ -451,11 +455,11 @@ dd {
   gap: min(1.5vw, 24px);
 }
 .swap-pair span {
-  padding: 8px 8px 14px;
+  padding: 6px 6px 10px;
   border-radius: 17px;
   background: white;
   color: var(--ink);
-  font-size: clamp(13px, 1.33vw, 17px);
+  font-size: clamp(12px, 1.15vw, 15px);
   font-weight: 650;
   text-align: center;
   box-shadow: 0 15px 32px #0003;
@@ -467,10 +471,10 @@ dd {
 .swap-pair span::before {
   content: "";
   display: block;
-  width: min(13.6vw, 192px);
+  width: min(10.6vw, 148px);
   aspect-ratio: 1;
   border-radius: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
   background: url("assets/goods.png") 33.333% 25% / 400% 500%;
 }
 .swap-pair span:last-child::before {
@@ -497,36 +501,36 @@ dd {
   .end-inner {
     flex-direction: column;
     align-items: flex-start;
-    gap: 42px;
+    gap: 26px;
   }
   .end h2 {
-    font-size: min(9.2vw, 54px);
+    font-size: min(8.4vw, 42px);
   }
   .swap-pair {
     align-self: center;
     gap: 2vw;
   }
   .swap-pair b {
-    font-size: 26px;
+    font-size: 21px;
   }
   .swap-pair span {
     font-size: clamp(11px, 3.25vw, 16px);
   }
   .swap-pair span::before {
-    width: min(30vw, 166px);
+    width: min(26vw, 128px);
   }
 }
 footer {
-  padding: 36px 0;
-  font-size: 15px;
+  padding: 16px 0;
+  font-size: 14px;
 }
 footer .brand {
   font-size: 26px;
 }
 footer .logo {
-  width: 32px;
-  height: 32px;
-  font-size: 23px;
+  width: 26px;
+  height: 26px;
+  font-size: 19px;
 }
 
 footer,
@@ -689,7 +693,8 @@ footer,
   }
   footer {
     flex-wrap: wrap;
-    gap: 18px;
+    gap: 5px 14px;
+    padding: 12px 0;
   }
   footer > span {
     order: 3;
@@ -744,9 +749,6 @@ footer,
 #instagram-video {
   aspect-ratio: 4/5;
   background: #080808;
-}
-#insta {
-  margin-right: 18px;
 }
 .artwork {
   display: grid;
