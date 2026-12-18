@@ -7,19 +7,19 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <script>
-      // Keep app routes, installed launches and authentication callbacks in the app.
       const entry = new URL(location.href);
-      if (
-        "%MODE%" !== "demo" &&
-        entry.pathname === "/" &&
-        !entry.hash &&
-        !["code", "error", "error_description", "token_hash", "type"].some(
-          (key) => entry.searchParams.has(key),
-        ) &&
-        !matchMedia("(display-mode: standalone)").matches &&
-        !navigator.standalone
-      ) {
-        location.replace("/landingpage/" + entry.search);
+      if ("%MODE%" !== "demo" && entry.pathname === "/") {
+        const auth = ["code", "error", "error_description", "token_hash", "type"]
+          .some((key) => entry.searchParams.has(key));
+        const app = entry.hash.startsWith("#/") || auth ||
+          /(?:^#|&)(?:access_token|refresh_token|error|type)=/.test(entry.hash);
+        if (app) {
+          // Keep existing deep links and Supabase callback parameters intact.
+          const hash = entry.hash === "#/" ? "" : entry.hash;
+          history.replaceState(history.state, "", "/swaply" + entry.search + hash);
+        } else {
+          location.replace("/landingpage/" + entry.search + entry.hash);
+        }
       }
     </script>
     <meta name="theme-color" content="#29292d" />

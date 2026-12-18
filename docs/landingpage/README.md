@@ -1,6 +1,6 @@
 # Swaply · Landingpage
 
-[Projektseite öffnen](https://swaply.up.railway.app/landingpage/) · [Web-App öffnen](https://swaply.up.railway.app/#/)
+[Projektseite öffnen](https://swaply.up.railway.app/) · [Web-App öffnen](https://swaply.up.railway.app/swaply)
 
 Der Quellcode samt Film, Reel, Screenshots und Schriften liegt in [public/landingpage](../../public/landingpage/). Die Datei index.html lässt sich direkt im Browser öffnen. Der Vite-Build übernimmt diesen Ordner unverändert. Die relative Ordnerstruktur muss erhalten bleiben.
 
@@ -10,4 +10,4 @@ Die schwarze Button-Animation gehört zur React-App. [Desktop-Vorschau](Swaply-B
 
 In [site.js](../../public/landingpage/site.js) ist instagramPost noch leer. Bis der konkrete Link eingetragen ist, öffnet sich der Beitrag als Bild.
 
-[Werbung](https://swaply.up.railway.app/landingpage/#werbung) enthält das Instagram-Motiv, den Flyer, das Plakat und den QR-Code. Das 17-sekündige 3D-Reel steht neben dem Hauptfilm.
+[Werbung](https://swaply.up.railway.app/#werbung) enthält das Instagram-Motiv, den Flyer, das Plakat und den QR-Code. Das 17-sekündige 3D-Reel steht neben dem Hauptfilm.

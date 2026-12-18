@@ -1,8 +1,22 @@
-// A downloaded copy has no local app server.
+// Resolve media relative to the landing page even when the address is /.
+const landingBase = new URL("./", document.currentScript.src);
 if (location.protocol === "file:") {
-  for (const link of document.querySelectorAll('a[href="/#/"]')) {
-    link.href = "https://swaply.up.railway.app/#/";
+  for (const link of document.querySelectorAll('a[href="/swaply"]')) {
+    link.href = "https://swaply.up.railway.app/swaply";
   }
+} else if (location.pathname.startsWith("/landingpage/")) {
+  for (const attr of ["src", "poster", "href"]) {
+    for (const element of document.querySelectorAll("[" + attr + '^="assets/"]')) {
+      element.setAttribute(attr, new URL(element.getAttribute(attr), landingBase).href);
+    }
+  }
+  history.replaceState(history.state, "", "/" + location.search + location.hash);
+  // An old /#/ link opened on this document only triggers a hash change.
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#/")) {
+      location.replace("/swaply" + location.search + (location.hash === "#/" ? "" : location.hash));
+    }
+  });
 }
 
 const scenes = [
@@ -36,7 +50,7 @@ function select(n) {
       ? el.setAttribute("aria-current", "step")
       : el.removeAttribute("aria-current"),
   );
-  shot.src = "assets/" + scenes[n][0] + ".png";
+  shot.src = new URL("assets/" + scenes[n][0] + ".png", landingBase).href;
   shot.alt = "App-Ansicht " + steps[n].textContent;
   document.querySelector("#story").textContent = scenes[n][1];
 }

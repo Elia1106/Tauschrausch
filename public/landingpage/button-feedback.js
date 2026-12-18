@@ -1,7 +1,7 @@
 // From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/good-mouse-67
 // MIT License, Copyright (c) adamgiebl (Adam Giebl)
 (() => {
-  const controls = 'button, .cta, [role="button"], a:is(.primary,.action,.create,.outline,.bell)';
+  const controls = 'button, .cta, [role="button"], a:is(.primary,.action,.create,.outline)';
   const pending = new Map();
 
   function reset(id, delay = 0) {
