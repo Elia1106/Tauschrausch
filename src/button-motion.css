@@ -12,19 +12,19 @@ MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü) */
 @media (hover: hover) {
   #root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]):hover {
     letter-spacing: 3px;
-    background-color: var(--ink);
-    border-color: var(--ink);
+    background-color: #000;
+    border-color: #000;
     color: white;
-    box-shadow: rgb(41 41 45 / 30%) 0 7px 29px 0;
+    box-shadow: rgb(0 0 0 / 30%) 0 7px 29px 0;
   }
 }
 
 #root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]):active {
   letter-spacing: 3px;
-  background-color: var(--ink);
-  border-color: var(--ink);
+  background-color: #000;
+  border-color: #000;
   color: white;
-  box-shadow: rgb(41 41 45 / 30%) 0 0 0 0;
+  box-shadow: rgb(0 0 0 / 30%) 0 0 0 0;
   /* Preserve the placement transforms on photo and dialog buttons. */
   translate: 0 10px;
   transition-duration: 100ms;
