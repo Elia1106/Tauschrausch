@@ -648,6 +648,13 @@ footer,
   gap: clamp(16px, 2.5vw, 40px);
   margin: 36px 0 46px;
 }
+#instagram-video {
+  aspect-ratio: 4/5;
+  background: #080808;
+}
+#insta {
+  margin-right: 18px;
+}
 .artwork {
   display: grid;
   place-items: center;

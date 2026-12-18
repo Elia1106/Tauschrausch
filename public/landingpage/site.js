@@ -5,17 +5,6 @@ if (location.protocol === "file:") {
   }
 }
 
-// URL des konkreten Instagram-Beitrags hier eintragen, sobald er veröffentlicht ist.
-const instagramPost = "";
-const instagram = document.querySelector("#insta");
-if (
-  /^https:\/\/(?:www\.)?instagram\.com\/(?:p|reel)\/[A-Za-z0-9_-]+\/?(?:\?.*)?$/.test(
-    instagramPost,
-  )
-) {
-  instagram.href = instagramPost;
-  instagram.textContent = "Auf Instagram ansehen ↗";
-}
 const scenes = [
   [
     "01-feed",
@@ -68,8 +57,12 @@ document.querySelector("#play").addEventListener("click", () => {
   film.focus({ preventScroll: true });
   film.play().catch(() => film.focus());
 });
-for (const v of [film, reel])
-  v.addEventListener("play", () => (v === film ? reel : film).pause());
+const videos = [film, reel, document.querySelector("#instagram-video")];
+for (const video of videos) {
+  video.addEventListener("play", () => {
+    for (const other of videos) if (other !== video) other.pause();
+  });
+}
 
 // Keep the video and its return button together, even in browser fullscreen.
 const viewer = document.querySelector("#viewer");
@@ -87,8 +80,7 @@ function expandViewer() {
 }
 
 function openViewer(link, source, fullscreen = false) {
-  film.pause();
-  reel.pause();
+  for (const video of videos) video.pause();
   originVideo = source;
   player.src = link.href;
   player.setAttribute("aria-label", source.getAttribute("aria-label"));
@@ -119,7 +111,7 @@ function closeViewer() {
 }
 
 if (viewer.showModal) {
-  for (const link of document.querySelectorAll(".movies a.textlink")) {
+  for (const link of document.querySelectorAll(".movies a.textlink, #insta")) {
     const source = link.closest("article").querySelector("video");
     link.setAttribute("aria-haspopup", "dialog");
     link.addEventListener("click", (event) => {
