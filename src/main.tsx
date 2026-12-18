@@ -34,6 +34,7 @@ import { Town, distance } from "./Town";
 import "./style.css";
 import "./brand.css";
 import { MemberProfile } from "./MemberProfile";
+import "./button-motion.css";
 const qualities = ["Neu", "Wie neu", "Gut", "Gebraucht", "Reparaturbedürftig"];
 const clear = { q: "", cat: "", mode: "", town: "", radius: "", quality: "" };
 const zone = "Europe/Zurich";

@@ -1,0 +1,43 @@
+/* From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/fuzzy-bullfrog-72
+MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü) */
+
+/* Keep each Swaply control's normal colour, size, and selected state. */
+#root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]) {
+  cursor: pointer;
+  transition: letter-spacing 0.5s ease, background-color 0.5s ease,
+    border-color 0.5s ease, color 0.5s ease, box-shadow 0.5s ease,
+    translate 0.5s ease;
+}
+
+@media (hover: hover) {
+  #root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]):hover {
+    letter-spacing: 3px;
+    background-color: #000;
+    border-color: #000;
+    color: white;
+    box-shadow: rgb(0 0 0 / 30%) 0 7px 29px 0;
+  }
+}
+
+#root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]):active {
+  letter-spacing: 3px;
+  background-color: #000;
+  border-color: #000;
+  color: white;
+  box-shadow: rgb(0 0 0 / 30%) 0 0 0 0;
+  /* Preserve the placement transforms on photo and dialog buttons. */
+  translate: 0 10px;
+  transition-duration: 100ms;
+}
+
+#root :is(button, a.action, a.primary, a.create, a.bell) i.ph {
+  letter-spacing: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root :is(button, a.primary, a.action, a.create, a.outline, a.bell, [role="button"]):not(:disabled, [aria-disabled="true"]) {
+    translate: none;
+    letter-spacing: normal;
+    transition: none;
+  }
+}
